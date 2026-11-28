@@ -309,6 +309,10 @@
   .rec img { width: 88px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--linha); }
   .rec .t { font-size: 14px; line-height: 19px; }
   .rec .c { font-size: 12px; color: var(--texto-2); }
+  .rec .tag {
+    display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; vertical-align: 1px;
+    background: var(--linha); color: var(--texto); font-size: 11px; font-weight: 500; line-height: 17px;
+  }
   .opcao { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--linha); }
   .opcao:last-child { border-bottom: 0; }
   .opcao input[type=checkbox] { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--texto); flex: none; }
@@ -557,8 +561,8 @@
 
     <h2>Lista recomendada</h2>
     <div class="caixa">
-      <p class="dica" style="margin-top:0">Vídeos em português de canais oficiais, com ritmo calmo e conteúdo educativo: músicas, rotina, sentimentos, ciência, números e fala. Inclui o André (Turma da Mônica) e a Julia (Vila Sésamo), personagens autistas. Pocoyo ficou de fora. Marque ou desmarque para pôr ou tirar da lista dele.</p>
-      <div class="acoes"><button id="btn-add-todos" class="btn" type="button">Adicionar todos os recomendados</button></div>
+      <p class="dica" style="margin-top:0">Vídeos em português de canais oficiais, com ritmo calmo e conteúdo educativo: músicas, rotina, sentimentos, ciência, números e fala. Inclui o André (Turma da Mônica) e a Julia (Vila Sésamo), personagens autistas. Pocoyo ficou de fora. Marque ou desmarque para pôr ou tirar da lista dele. Os marcados com "Novo" são sugestões: começam desmarcados, para liberar aos poucos.</p>
+      <div class="acoes"><button id="btn-add-todos" class="btn" type="button">Liberar todos os recomendados</button></div>
       <div id="lista-rec" style="margin-top:12px"></div>
     </div>
 
@@ -641,7 +645,8 @@
   var RE_ID = /^[A-Za-z0-9_-]{11}$/;
   var CORES_AVATAR = ['#7e57c2', '#5c6bc0', '#0288d1', '#00897b', '#43a047', '#ef6c00', '#d81b60', '#6d4c41'];
 
-  // Lista recomendada (links conferidos em 28/11/2026: existem e tocam fora do YouTube)
+  // Lista recomendada (links conferidos em 28/11/2026: existem, tocam fora do YouTube e têm áudio em português).
+  // Os marcados com novo: true são sugestões: não entram sozinhos, os pais liberam quando quiserem.
   var RECOMENDADOS = [
     { nome: "Músicas calmas", videos: [
       { id: "x5Dm5FcvIOw", titulo: "Palavra Cantada | Sopa", canal: "Palavra Cantada Oficial", duracao: 232 },
@@ -649,7 +654,18 @@
       { id: "zt93UvnesEc", titulo: "Palavra Cantada | O Leãozinho", canal: "Palavra Cantada Oficial", duracao: 237 },
       { id: "iY91JoMWQoM", titulo: "Mundo Bita - Fundo do Mar [clipe infantil]", canal: "Mundo Bita", duracao: 149 },
       { id: "cjONzZPJONc", titulo: "Mundo Bita - Fazendinha [clipe infantil]", canal: "Mundo Bita", duracao: 135 },
-      { id: "8b8MX2TpCaQ", titulo: "Bita e os Animais - Álbum Completo", canal: "Mundo Bita", duracao: 1639 }
+      { id: "8b8MX2TpCaQ", titulo: "Bita e os Animais - Álbum Completo", canal: "Mundo Bita", duracao: 1639 },
+      { id: "aAGwAbe3Emc", titulo: "Tiquequê | Barulhinho, Barulhão (clipe oficial)", canal: "Tiquequê", duracao: 190, novo: true },
+      { id: "YNwT0vilGIs", titulo: "Tiquequê | Se eu fosse... (clipe oficial)", canal: "Tiquequê", duracao: 233, novo: true },
+      { id: "s-kzMhrZpeo", titulo: "Tiquequê | O Peixe-boi (clipe oficial)", canal: "Tiquequê", duracao: 245, novo: true },
+      { id: "HbIC6c3p3Qo", titulo: "Pequeno Cidadão | O Sol e a Lua", canal: "Pequeno Cidadão", duracao: 230, novo: true },
+      { id: "P2G-pHGpbho", titulo: "Pequeno Cidadão | Há Beleza em Tudo Isso", canal: "Pequeno Cidadão", duracao: 152, novo: true },
+      { id: "-__Rsjoo2I8", titulo: "Chico Buarque - Arca de Noé – O Pinguim – Vídeo infantil", canal: "ArcaDeNoeVEVO", duracao: 134, novo: true },
+      { id: "YYxPYCHKd2Y", titulo: "Mart'nália - Arca de Noé – O Gato – Vídeo infantil", canal: "ArcaDeNoeVEVO", duracao: 139, novo: true },
+      { id: "EmvwcSr_L5Q", titulo: "Palavra Cantada | Pé com Pé", canal: "Palavra Cantada Oficial", duracao: 185, novo: true },
+      { id: "l-p7_SNePGk", titulo: "Palavra Cantada | Pé Pintor", canal: "Palavra Cantada Oficial", duracao: 194, novo: true },
+      { id: "UpMdhfdvnkg", titulo: "Brilha, Brilha Estrelinha | Canções Infantis | Super Simple Português", canal: "Super Simple Português", duracao: 154, novo: true },
+      { id: "cZdMaeipKi4", titulo: "Bons Sonhos | Canções Infantis | Super Simple Português", canal: "Super Simple Português", duracao: 181, novo: true }
     ] },
     { nome: "Rotina do dia a dia", videos: [
       { id: "CaTXgmHyMSk", titulo: "Palavra Cantada | Lavar as Mãos", canal: "Palavra Cantada Oficial", duracao: 88 },
@@ -657,14 +673,30 @@
       { id: "ViT6V7xN-zk", titulo: "Ratinho Escovando os Dentes | Castelo Rá-Tim-Bum", canal: "Hélio Ziskind", duracao: 95 },
       { id: "WEGd7sPWB4U", titulo: "Mundo Bita - Hora da Escola", canal: "Mundo Bita", duracao: 207 },
       { id: "6S2LNsA5v1c", titulo: "Mundo Bita - Boa Noite", canal: "Mundo Bita", duracao: 188 },
-      { id: "9TQXX_rvcCI", titulo: "Uma Noite Especial na Vizinhança | Rotinas e Família | Daniel Tiger | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 7145 }
+      { id: "9TQXX_rvcCI", titulo: "Uma Noite Especial na Vizinhança | Rotinas e Família | Daniel Tiger | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 7145 },
+      { id: "31iBxkTTAfc", titulo: "Mundo Bita - Bom Banho", canal: "MundoBitaVEVO", duracao: 152, novo: true },
+      { id: "IM7Ki0-Mh7M", titulo: "Ratinho Tomando Banho (Banho É Bom) | Castelo Rá-Tim-Bum", canal: "Hélio Ziskind", duracao: 90, novo: true },
+      { id: "tnHK_KKtI7U", titulo: "Cantando no Chuveiro! - Brincando e Aprendendo com Música Infantil", canal: "Clube do Pititico", duracao: 278, novo: true },
+      { id: "-G1ozGVDd2I", titulo: "Palavra Cantada | Fome Come", canal: "Palavra Cantada Oficial", duracao: 181, novo: true },
+      { id: "cef587sfpIg", titulo: "Hora de comer! - Rotina Diária com Brincadeiras, Músicas e Libras", canal: "Clube do Pititico", duracao: 1516, novo: true },
+      { id: "6kAuKDpIaww", titulo: "Mundo Bita - Tô Dodói [clipe infantil]", canal: "Mundo Bita", duracao: 209, novo: true },
+      { id: "Dlhpt4-cUdo", titulo: "Está na hora de dormir! | Rotinas Saudáveis | Daniel Tigre | Scholastic Kids em Português", canal: "Scholastic Kids em Português", duracao: 3929, novo: true }
     ] },
     { nome: "Sentimentos e autismo", videos: [
       { id: "Nh_G9ZxGuQg", titulo: "MARATONA SENTIMENTOS E EMOÇÕES l O Show da Luna!", canal: "O Show da Luna!", duracao: 2745 },
       { id: "H33UFg94PEI", titulo: "Aprendendo sobre o autismo com o André! | Turma da Mônica", canal: "Turma da Mônica", duracao: 154 },
       { id: "VARwtaz9jRo", titulo: "Sésamo e Autismo: Julia, Uma Menina Incrível", canal: "Vila Sésamo", duracao: 124 },
       { id: "3eQfoLz6jHw", titulo: "Sésamo: Conheça a Júlia, uma menina extraordinária", canal: "Vila Sésamo", duracao: 597 },
-      { id: "8oeeC9Ll4j4", titulo: "Sésamo e Autismo: Brincadeira da Estátua com Julia", canal: "Vila Sésamo", duracao: 159 }
+      { id: "8oeeC9Ll4j4", titulo: "Sésamo e Autismo: Brincadeira da Estátua com Julia", canal: "Vila Sésamo", duracao: 159 },
+      { id: "OEUXZ2uz1a4", titulo: "Mundo Bita - Sinto o que Sinto [clipe infantil]", canal: "Mundo Bita", duracao: 200, novo: true },
+      { id: "eLtzvypcurE", titulo: "Mundo Bita - A Diferença é o Que nos Une", canal: "MundoBitaVEVO", duracao: 203, novo: true },
+      { id: "rn8856-EozQ", titulo: "Vila Sésamo: Emoções: Mãe do Grover ajuda Lola a entender suas emoções 💛 | Vídeo Curto", canal: "Vila Sésamo", duracao: 151, novo: true },
+      { id: "PWxq03Wz7E0", titulo: "Vila Sésamo: Entendendo sentimentos com brincadeiras | Vídeos curtos", canal: "Vila Sésamo", duracao: 109, novo: true },
+      { id: "6KVXGAjuQ-Q", titulo: "Vila Sésamo: Cuidando das nossas emoções (Pedrinhas das Emoções)", canal: "Vila Sésamo", duracao: 300, novo: true },
+      { id: "LHAeoCV4V2A", titulo: "Vila Sésamo: Mae lê a história “Somos diferentes” para o Elmo | Conto", canal: "Vila Sésamo", duracao: 261, novo: true },
+      { id: "y2iT8AdK0VY", titulo: "Vamos Fazer Amigos! - Aprenda a Compartilhar com Músicas, Brincadeiras e Libras", canal: "Clube do Pititico", duracao: 855, novo: true },
+      { id: "5Hm2ZSyFGgM", titulo: "Abrace e Respire Fundo | Emoções para Crianças | Daniel Tigre | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 3789, novo: true },
+      { id: "pPJG1NT4uIA", titulo: "O Patinho Voltou para Casa! | Lidando com Emoções | Daniel Tigre | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 3833, novo: true }
     ] },
     { nome: "Ciência e natureza", videos: [
       { id: "FXdKwbOQce4", titulo: "🚀 MARATONA MELHORES EPISÓDIOS DA 1ª TEMPORADA ❤️ l O Show da Luna!", canal: "O Show da Luna!", duracao: 3617 },
@@ -673,19 +705,34 @@
       { id: "CR5OQl0-bCs", titulo: "MARATONA CURIOSIDADES DA FAZENDA 🐴 O Show da Luna!", canal: "O Show da Luna!", duracao: 3114 },
       { id: "4CfScBLmVuI", titulo: "Peixonauta, O caso da grande chuva", canal: "Peixonauta", duracao: 756 },
       { id: "7PzDYG71qWE", titulo: "1 hora de Episódios Completos do Peixonauta - Embaixo D'Água", canal: "Peixonauta", duracao: 4024 },
-      { id: "klA5alOjryg", titulo: "Cocoricó fala sobre a água", canal: "TV Cultura", duracao: 783 }
+      { id: "klA5alOjryg", titulo: "Cocoricó fala sobre a água", canal: "TV Cultura", duracao: 783 },
+      { id: "sj9tFz5RxQE", titulo: "O Amarelo que ficou verde 🎨 - O Show da Luna! Episódio Completo 02 | Primeira Temporada | Kids", canal: "O Show da Luna!", duracao: 724, novo: true },
+      { id: "CWI9j6LSmEk", titulo: "De onde vem a água do rio? - Episódio Completo l O Show da Luna!", canal: "O Show da Luna!", duracao: 666, novo: true },
+      { id: "Qj3fzEiFccQ", titulo: "Onde vivem os caranguejos? - Episódio Completo l O Show da Luna!", canal: "O Show da Luna!", duracao: 666, novo: true },
+      { id: "Z2Fe84tp4a8", titulo: "Por que boiamos no Mar Morto? - Episódio Completo l O Show da Luna!", canal: "O Show da Luna!", duracao: 666, novo: true },
+      { id: "7Kf15IXnXLY", titulo: "Peixonauta, O caso do dia de sol", canal: "Peixonauta", duracao: 756, novo: true },
+      { id: "SCbm4kgBaEI", titulo: "Peixonauta, O caso da falta de ovos", canal: "Peixonauta", duracao: 756, novo: true },
+      { id: "1-FtUE56mRE", titulo: "Mundo Bita - Meu Nariz", canal: "Mundo Bita", duracao: 176, novo: true },
+      { id: "kMyFG81dF70", titulo: "Bita e o Corpo Humano - Álbum Completo", canal: "Mundo Bita", duracao: 1959, novo: true },
+      { id: "OK_P6n4kzgM", titulo: "Está Chovendo Muito! | Dia da Terra | Daniel Tigre | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 3834, novo: true }
     ] },
     { nome: "Números, letras e cores", videos: [
       { id: "tioCDy5LJz8", titulo: "CRIANDO NUMBERBLOCKS de 1 a 10 - NÍVEL 1 | Aprenda a contar | Numberblocks em Português Brasil", canal: "Numberblocks em Português Brasil - Canal Oficial", duracao: 4012 },
       { id: "DtLudCvhL08", titulo: "Matemática do Arco-Íris | Desenho Animado com Números | Numberblocks em Português", canal: "Numberblocks em Português Brasil - Canal Oficial", duracao: 3761 },
       { id: "ytkR7_sPIYY", titulo: "Canção do Alfabeto e muito mais | Prática de Letras e Números para crianças | Super Simple Português", canal: "Super Simple Português", duracao: 4028 },
-      { id: "olv4iqKAU4Y", titulo: "As 7 Cores - Música Infantil", canal: "Clube do Pititico", duracao: 148 }
+      { id: "olv4iqKAU4Y", titulo: "As 7 Cores - Música Infantil", canal: "Clube do Pititico", duracao: 148 },
+      { id: "GG8MJLOnxKs", titulo: "Jogos de Grade de Montão | Episódio Completo - 07x07 | Criança | Numberblocks em Português Brasil", canal: "Numberblocks em Português Brasil - Canal Oficial", duracao: 285, novo: true },
+      { id: "eu0SMJzM5Nw", titulo: "NÚMEROS GIGANTES | Aprenda a Contar | Episódios Completos | Numberblocks em Português Brasil", canal: "Numberblocks em Português Brasil - Canal Oficial", duracao: 3756, novo: true },
+      { id: "EDxR6z-fe9Y", titulo: "APRENDA ADIÇÃO ➕ | Desenhos animados de matemática | Numberblocks em Português Brasil", canal: "Numberblocks em Português Brasil - Canal Oficial", duracao: 4041, novo: true }
     ] },
     { nome: "Fala e comunicação", videos: [
       { id: "-gJiGiZFz-U", titulo: "Mamãe e Papai - Aprenda com Música!", canal: "Clube do Pititico", duracao: 298 },
       { id: "709FWN10F9M", titulo: "Aprendendo a Imitar - Música Infantil", canal: "Clube do Pititico", duracao: 182 },
       { id: "Ori0YjAOr0M", titulo: "Hora de Brincar! - Linguagem de Sinais, Brincadeiras & Músicas para Crianças", canal: "Clube do Pititico", duracao: 1201 },
-      { id: "dwKare2KI-s", titulo: "Uma Aventura no Zoológico! - Libras, Músicas e Brincadeiras", canal: "Clube do Pititico", duracao: 2040 }
+      { id: "dwKare2KI-s", titulo: "Uma Aventura no Zoológico! - Libras, Músicas e Brincadeiras", canal: "Clube do Pititico", duracao: 2040 },
+      { id: "2y4OLLChxbU", titulo: "Brincando e Aprendendo! - Atividades Educativas", canal: "Clube do Pititico", duracao: 611, novo: true },
+      { id: "YVDL87EFbzs", titulo: "Hora de Aprender! - Linguagem de Sinais, Brincadeiras & Músicas para Crianças", canal: "Clube do Pititico", duracao: 2154, novo: true },
+      { id: "1mi65m5vNmE", titulo: "Daniel vai à biblioteca | Aprendendo sobre livros | Daniel Tigre | Scholastic Kids em português", canal: "Scholastic Kids em Português", duracao: 3834, novo: true }
     ] }
   ];
 
@@ -754,17 +801,19 @@
     }
     return r;
   }
-  function intercalarRecomendados() {
+  // Mistura as categorias, como num feed. Sem incluirNovos, deixa de fora as sugestões.
+  function intercalarRecomendados(incluirNovos) {
+    var grupos = RECOMENDADOS.map(function (c) { return c.videos.filter(function (v) { return incluirNovos || !v.novo; }); });
     var lista = [], maior = 0;
-    RECOMENDADOS.forEach(function (c) { maior = Math.max(maior, c.videos.length); });
-    for (var i = 0; i < maior; i++) RECOMENDADOS.forEach(function (c) { if (c.videos[i]) lista.push(c.videos[i]); });
+    grupos.forEach(function (g) { maior = Math.max(maior, g.length); });
+    for (var i = 0; i < maior; i++) grupos.forEach(function (g) { if (g[i]) lista.push(g[i]); });
     return normalizarVideos(lista);
   }
   function carregarEstado() {
     var s = lerJSON(CHAVE);
     if (!s || typeof s !== 'object') {
       // Primeira vez: já começa com a lista recomendada
-      return { videos: intercalarRecomendados(), opcoes: normalizarOpcoes(null), pinHash: null };
+      return { videos: intercalarRecomendados(false), opcoes: normalizarOpcoes(null), pinHash: null };
     }
     return { videos: normalizarVideos(s.videos), opcoes: normalizarOpcoes(s.opcoes), pinHash: typeof s.pinHash === 'string' ? s.pinHash : null };
   }
@@ -1548,6 +1597,7 @@
         var img = document.createElement('img'); img.src = miniatura(rv.id); img.alt = ''; img.loading = 'lazy';
         var tx = document.createElement('div');
         var t = document.createElement('div'); t.className = 't'; t.textContent = rv.titulo;
+        if (rv.novo) { var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'Novo'; t.appendChild(tag); }
         var c = document.createElement('div'); c.className = 'c'; c.textContent = rv.canal + ' · ' + formatarTempo(rv.duracao);
         tx.appendChild(t); tx.appendChild(c);
         lin.appendChild(cb); lin.appendChild(img); lin.appendChild(tx);
@@ -1676,10 +1726,10 @@
   });
   $('btn-add-todos').addEventListener('click', function () {
     var n = 0;
-    intercalarRecomendados().forEach(function (v) { if (!acharVideo(v.id)) { estado.videos.push(v); n++; } });
+    intercalarRecomendados(true).forEach(function (v) { if (!acharVideo(v.id)) { estado.videos.push(v); n++; } });
     salvarEstado(); renderRecomendados(); renderLista();
     $('btn-add-todos').textContent = n ? n + ' vídeo(s) adicionado(s)' : 'Todos já estão na lista';
-    setTimeout(function () { $('btn-add-todos').textContent = 'Adicionar todos os recomendados'; }, 2500);
+    setTimeout(function () { $('btn-add-todos').textContent = 'Liberar todos os recomendados'; }, 2500);
   });
   $('admin-fechar').addEventListener('click', fecharModais);
 
