@@ -269,6 +269,8 @@
   h3 { font-size: 16px; margin: 18px 0 8px; }
   h3:first-child { margin-top: 0; }
   .caixa { background: var(--superficie); border-radius: var(--raio); padding: 16px; }
+  .caixa.destaque { margin-top: 12px; border: 1px solid var(--linha); }
+  .caixa.destaque strong { font-size: 17px; }
   .dica { color: var(--texto-2); font-size: 14px; margin: 6px 0 0; }
   .linha { display: flex; gap: 8px; }
   .linha > input { flex: 1; min-width: 0; }
@@ -465,6 +467,15 @@
       <button id="admin-fechar" class="btn" type="button">Fechar</button>
     </div>
 
+    <div id="caixa-novos" class="caixa destaque" hidden>
+      <strong id="novos-txt"></strong>
+      <p class="dica">Eles só aparecem para a criança depois de liberados.</p>
+      <div class="acoes">
+        <button id="btn-ver-novos" class="btn claro" type="button">Ver as sugestões</button>
+        <button id="btn-liberar-novos" class="btn" type="button">Liberar todos</button>
+      </div>
+    </div>
+
     <h2>Ajustes graduais</h2>
     <div class="caixa">
       <label for="op-nivel">Nível
@@ -628,7 +639,9 @@
       <div class="acoes" style="margin-top:0">
         <button id="btn-trocar-pin" class="btn claro" type="button">Trocar o PIN</button>
         <button id="btn-zerar-pos" class="btn claro" type="button">Esquecer onde cada vídeo parou</button>
+        <button id="btn-atualizar" class="btn claro" type="button">Atualizar o app agora</button>
       </div>
+      <p class="dica" id="versao-app"></p>
       <p class="dica"><a href="ajuda.html">Como instalar e configurar (Android e iPhone)</a></p>
     </div>
   </div>
@@ -642,6 +655,7 @@
   var CHAVE_POS = 'playerSeguro.posicoes.v1';
   var CHAVE_USO = 'playerSeguro.uso.v1';
   var CHAVE_VOLTAS = 'playerSeguro.voltas.v1';
+  var APP_VERSAO = '2026.11.28-6'; // mudar junto com versao.json a cada publicação
   var RE_ID = /^[A-Za-z0-9_-]{11}$/;
   var CORES_AVATAR = ['#7e57c2', '#5c6bc0', '#0288d1', '#00897b', '#43a047', '#ef6c00', '#d81b60', '#6d4c41'];
 
@@ -1437,7 +1451,7 @@
     if (idAtual) fecharPlayer();
   });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { if (!idAtual) atualizarDescanso(); return; }
+    if (!document.hidden) { if (!idAtual) { atualizarDescanso(); verificarAtualizacao(); } return; }
     if (idAtual && player && playerPronto) { salvarPosicao(); gravarUso(); try { player.pauseVideo(); } catch (e) {} }
     if (!$('tela-admin').hidden || !$('tela-pin').hidden) fecharModais();
   });
@@ -1606,6 +1620,7 @@
     });
   }
   function renderLista() {
+    renderNovos();
     var ul = $('lista-admin');
     ul.replaceChildren();
     $('lista-admin-vazia').hidden = estado.videos.length > 0;
@@ -1633,7 +1648,20 @@
       ul.appendChild(li);
     });
   }
-  function renderAdmin() { renderAjustes(); renderRecomendados(); renderLista(); }
+  function renderAdmin() {
+    renderAjustes(); renderRecomendados(); renderLista();
+    $('versao-app').textContent = 'Versão do app: ' + APP_VERSAO + '. O app também se atualiza sozinho quando abre com internet.';
+  }
+  function sugestoesPendentes() {
+    var n = 0;
+    RECOMENDADOS.forEach(function (c) { c.videos.forEach(function (v) { if (v.novo && !acharVideo(v.id)) n++; }); });
+    return n;
+  }
+  function renderNovos() {
+    var n = sugestoesPendentes();
+    $('caixa-novos').hidden = n === 0;
+    $('novos-txt').textContent = n === 1 ? '1 vídeo novo sugerido para liberar' : n + ' vídeos novos sugeridos para liberar';
+  }
   function botaoMini(txt, rotulo, desabilitado, fn) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
     b.setAttribute('aria-label', rotulo); b.title = rotulo; b.disabled = desabilitado;
@@ -1760,6 +1788,12 @@
     usoDia = { data: hoje(), segundos: 0, extra: 0, a5: false, a1: false }; gravarUso(); renderAjustes();
   });
   $('btn-trocar-pin').addEventListener('click', function () { abrirPin('criar1', true); });
+  $('btn-ver-novos').addEventListener('click', function () {
+    var tag = document.querySelector('#lista-rec .tag');
+    if (tag) tag.closest('.rec').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  $('btn-liberar-novos').addEventListener('click', function () { $('btn-add-todos').click(); });
+  $('btn-atualizar').addEventListener('click', function () { $('btn-atualizar').textContent = 'Atualizando...'; atualizarAgora(); });
   $('btn-zerar-pos').addEventListener('click', function () {
     if (confirm('Todos os vídeos vão começar do início na próxima vez. Continuar?')) { posicoes = {}; gravarPosicoes(); }
   });
@@ -1811,7 +1845,35 @@
     estado.opcoes.tema = temaEscuro() ? 'claro' : 'escuro'; salvarEstado(); aplicarTema();
   });
 
+  // ---------- Atualização (como um F5, ignorando o cache) ----------
+  function recarregar() { location.replace(location.pathname + '?atualizado=' + Date.now()); }
+  function atualizarAgora() {
+    var limpar = (window.caches && caches.keys) ? caches.keys().then(function (nomes) {
+      return Promise.all(nomes.filter(function (n) { return n.indexOf('player-seguro-') === 0; }).map(function (n) { return caches.delete(n); }));
+    }) : Promise.resolve();
+    var sw = (navigator.serviceWorker && navigator.serviceWorker.getRegistration)
+      ? navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }) : Promise.resolve();
+    Promise.all([limpar.catch(function () {}), sw.catch(function () {})]).then(recarregar, recarregar);
+  }
+  // Confere se saiu versão nova. Só atualiza sozinho fora de um vídeo e com as configurações fechadas.
+  var verificando = false;
+  function verificarAtualizacao() {
+    if (verificando || navigator.onLine === false) return;
+    verificando = true;
+    fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+      verificando = false;
+      if (!j || !j.versao || j.versao === APP_VERSAO) return;
+      if (idAtual || !$('tela-admin').hidden || !$('tela-pin').hidden) return;
+      try {
+        if (sessionStorage.getItem('playerSeguro.tentouVersao') === j.versao) return;
+        sessionStorage.setItem('playerSeguro.tentouVersao', j.versao);
+      } catch (e) {}
+      atualizarAgora();
+    }, function () { verificando = false; });
+  }
+
   // ---------- Início ----------
+  if (/[?&]atualizado=/.test(location.search)) history.replaceState(history.state, '', location.pathname);
   aplicarTema();
   renderGrade();
   mostrarTela('lista');
@@ -1820,6 +1882,7 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
+  verificarAtualizacao();
   // Ganchos só para teste automatizado
   window.__playerSeguro = {
     get player() { return player; }, get guarda() { return guarda; }, get idAtual() { return idAtual; },

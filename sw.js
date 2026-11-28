@@ -1,5 +1,5 @@
-// Guarda a tela do app para abrir rápido. Os vídeos sempre vêm da internet.
-const CACHE = 'player-seguro-v5';
+// Guarda a tela do app para abrir sem internet. Os vídeos sempre vêm da internet.
+const CACHE = 'player-seguro-v6';
 const ARQUIVOS = ['./', './index.html', './ajuda.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,14 +18,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // Rede primeiro; sem internet, usa a cópia guardada.
+  // Sempre busca a versão mais nova (sem o cache de 10 minutos do GitHub).
+  // Sem internet, usa a cópia guardada.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => {
-        const copia = r.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copia));
+        if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); }
         return r;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
   );
 });
