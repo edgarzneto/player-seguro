@@ -283,6 +283,28 @@
   h3:first-child { margin-top: 0; }
   .caixa { background: var(--superficie); border-radius: var(--raio); padding: 16px; }
   .caixa.destaque { margin-top: 12px; border: 1px solid var(--linha); }
+  /* Seções das configurações que abrem e fecham */
+  details.secao { margin-top: 12px; border-radius: var(--raio); background: var(--superficie); }
+  details.secao > summary, details.cat > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  }
+  details.secao > summary::-webkit-details-marker, details.cat > summary::-webkit-details-marker { display: none; }
+  details.secao > summary { padding: 16px; font-size: 18px; font-weight: 700; }
+  details.secao > summary .nome-secao, details.cat > summary .nome-secao { flex: 1; }
+  details.secao .resumo { font-size: 14px; font-weight: 400; color: var(--texto-2); text-align: right; }
+  details.secao > summary::after, details.cat > summary::after {
+    content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 4px 0;
+    border-right: 2px solid var(--texto-2); border-bottom: 2px solid var(--texto-2);
+    transform: rotate(45deg); transition: transform .2s;
+  }
+  details.secao[open] > summary::after, details.cat[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+  details.secao > .caixa { background: transparent; padding-top: 0; }
+  details.secao > #lista-admin { padding: 0 8px 8px; }
+  details.secao > #lista-admin-vazia { padding: 0 16px 16px; margin: 0; }
+  details.secao #lista-admin li { background: var(--fundo); }
+  details.secao #lista-admin .mini button { background: var(--superficie); }
+  details.cat { border-top: 1px solid var(--linha); }
+  details.cat > summary { padding: 14px 0; font-size: 16px; font-weight: 500; }
   .caixa.destaque strong { font-size: 17px; }
   .dica { color: var(--texto-2); font-size: 14px; margin: 6px 0 0; }
   .linha { display: flex; gap: 8px; }
@@ -489,7 +511,7 @@
       </div>
     </div>
 
-    <h2>Ajustes graduais</h2>
+    <details class="secao" id="sec-ajustes"><summary><span class="nome-secao">Ajustes graduais</span><span class="resumo" id="resumo-ajustes"></span></summary>
     <div class="caixa">
       <label for="op-nivel">Nível
         <select id="op-nivel">
@@ -547,8 +569,9 @@
       <p class="dica">A velocidade máxima desce de 0,1 em 0,1. Dá para ir de 2x até 1x aos poucos, por exemplo 1,9x, depois 1,8x, e assim por diante.</p>
       <p class="dica">Comece no nível 0, que funciona como o YouTube. Suba um nível por vez, com 1 ou 2 semanas entre as mudanças, e observe como a criança reage. Se ela ficar muito ansiosa, volte um nível. Combine os passos com quem acompanha a criança.</p>
     </div>
+    </details>
 
-    <h2>Tempo de tela</h2>
+    <details class="secao" id="sec-tempo"><summary><span class="nome-secao">Tempo de tela</span><span class="resumo" id="resumo-tempo"></span></summary>
     <div class="caixa">
       <div class="opcao">
         <label for="op-tempo">Limite por dia
@@ -582,15 +605,17 @@
         <button id="btn-zerar-uso" class="btn claro" type="button">Zerar o tempo de hoje</button>
       </div>
     </div>
+    </details>
 
-    <h2>Lista recomendada</h2>
+    <details class="secao" id="sec-rec"><summary><span class="nome-secao">Lista recomendada</span><span class="resumo" id="resumo-rec"></span></summary>
     <div class="caixa">
       <p class="dica" style="margin-top:0">Vídeos em português de canais oficiais, com ritmo calmo e conteúdo educativo: músicas, rotina, sentimentos, ciência, números e fala. Inclui o André (Turma da Mônica) e a Julia (Vila Sésamo), personagens autistas. Pocoyo ficou de fora. Marque ou desmarque para pôr ou tirar da lista dele. Os marcados com "Novo" são sugestões: começam desmarcados, para liberar aos poucos.</p>
       <div class="acoes"><button id="btn-add-todos" class="btn" type="button">Liberar todos os recomendados</button></div>
       <div id="lista-rec" style="margin-top:12px"></div>
     </div>
+    </details>
 
-    <h2>Adicionar outro vídeo</h2>
+    <details class="secao" id="sec-adicionar"><summary><span class="nome-secao">Adicionar outro vídeo</span></summary>
     <div class="caixa">
       <div class="linha">
         <input id="in-link" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link do vídeo do YouTube">
@@ -600,12 +625,14 @@
       <p id="msg-adicionar"></p>
       <p class="dica">No YouTube, toque em Compartilhar &gt; Copiar link e cole aqui. Só os vídeos da lista aparecem para a criança.</p>
     </div>
+    </details>
 
-    <h2>Vídeos da lista <span id="contagem" class="dica"></span></h2>
+    <details class="secao" id="sec-lista"><summary><span class="nome-secao">Vídeos da lista</span><span class="resumo" id="contagem"></span></summary>
     <ul id="lista-admin"></ul>
     <p id="lista-admin-vazia" class="dica" hidden>A lista está vazia.</p>
+    </details>
 
-    <h2>Outros ajustes</h2>
+    <details class="secao" id="sec-outros-ajustes"><summary><span class="nome-secao">Outros ajustes</span></summary>
     <div class="caixa">
       <div class="opcao">
         <label for="op-tema">Aparência
@@ -635,8 +662,9 @@
         <label for="op-telacheia">Abrir os vídeos já em tela cheia</label>
       </div>
     </div>
+    </details>
 
-    <h2>Levar a lista para outro celular</h2>
+    <details class="secao" id="sec-levar"><summary><span class="nome-secao">Levar a lista para outro celular</span></summary>
     <div class="caixa">
       <div class="acoes" style="margin-top:0">
         <button id="btn-exportar" class="btn claro" type="button">Copiar código da lista</button>
@@ -646,8 +674,9 @@
       <textarea id="codigo-entrada" placeholder="Cole aqui o código que veio do outro celular"></textarea>
       <div class="acoes"><button id="btn-importar" class="btn" type="button">Usar este código</button></div>
     </div>
+    </details>
 
-    <h2>Outros</h2>
+    <details class="secao" id="sec-outros"><summary><span class="nome-secao">Outros</span></summary>
     <div class="caixa">
       <div class="acoes" style="margin-top:0">
         <button id="btn-trocar-pin" class="btn claro" type="button">Trocar o PIN</button>
@@ -657,6 +686,7 @@
       <p class="dica" id="versao-app"></p>
       <p class="dica"><a href="ajuda.html">Como instalar e configurar (Android e iPhone)</a></p>
     </div>
+    </details>
   </div>
 </div>
 
@@ -668,7 +698,7 @@
   var CHAVE_POS = 'playerSeguro.posicoes.v1';
   var CHAVE_USO = 'playerSeguro.uso.v1';
   var CHAVE_VOLTAS = 'playerSeguro.voltas.v1';
-  var APP_VERSAO = '2026.11.28-8'; // mudar junto com versao.json a cada publicação
+  var APP_VERSAO = '2026.11.28-9'; // mudar junto com versao.json a cada publicação
   var RE_ID = /^[A-Za-z0-9_-]{11}$/;
   var CORES_AVATAR = ['#7e57c2', '#5c6bc0', '#0288d1', '#00897b', '#43a047', '#ef6c00', '#d81b60', '#6d4c41'];
 
@@ -709,7 +739,7 @@
       { id: "6kAuKDpIaww", titulo: "Mundo Bita - Tô Dodói [clipe infantil]", canal: "Mundo Bita", duracao: 209, novo: true },
       { id: "Dlhpt4-cUdo", titulo: "Está na hora de dormir! | Rotinas Saudáveis | Daniel Tigre | Scholastic Kids em Português", canal: "Scholastic Kids em Português", duracao: 3929, novo: true }
     ] },
-    { nome: "Sentimentos e autismo", videos: [
+    { nome: "Sentimentos", videos: [
       { id: "Nh_G9ZxGuQg", titulo: "MARATONA SENTIMENTOS E EMOÇÕES l O Show da Luna!", canal: "O Show da Luna!", duracao: 2745 },
       { id: "H33UFg94PEI", titulo: "Aprendendo sobre o autismo com o André! | Turma da Mônica", canal: "Turma da Mônica", duracao: 154 },
       { id: "VARwtaz9jRo", titulo: "Sésamo e Autismo: Julia, Uma Menina Incrível", canal: "Vila Sésamo", duracao: 124 },
@@ -1599,6 +1629,7 @@
     var o = estado.opcoes, n = nivelAtual();
     $('op-nivel').value = String(n);
     $('desc-nivel').textContent = n >= 0 ? NIVEIS[n].desc : 'Ajustes feitos à mão.';
+    $('resumo-ajustes').textContent = n >= 0 ? 'Nível ' + n + ' · ' + ['Livre', 'Suave', 'Moderado', 'Firme', 'Travado'][n] : 'Personalizado';
     $('op-vel').value = String(o.velocidadeMax);
     $('op-voltar').value = o.voltarModo;
     $('op-limite').value = String(o.voltarLimite);
@@ -1607,6 +1638,7 @@
     $('linha-limite').hidden = o.voltarModo !== 'limite';
     $('linha-espera').hidden = o.voltarModo !== 'limite';
     $('op-tempo').value = String(o.limiteDiario);
+    $('resumo-tempo').textContent = o.limiteDiario ? $('op-tempo').options[$('op-tempo').selectedIndex].textContent + ' por dia' : 'Sem limite';
     $('op-tolerancia').value = String(o.toleranciaFim);
     $('op-extra').value = String(o.extraPin);
     $('btn-mais15').textContent = 'Liberar mais ' + o.extraPin + ' minutos agora';
@@ -1623,17 +1655,27 @@
     $('op-pausa').checked = o.permitirPausa;
     $('op-telacheia').checked = o.telaCheia;
   }
+  var catsAbertas = {};
   function renderRecomendados() {
     var caixa = $('lista-rec'); caixa.replaceChildren();
+    var liberados = 0, total = 0;
     RECOMENDADOS.forEach(function (cat) {
-      var h = document.createElement('h3'); h.textContent = cat.nome; caixa.appendChild(h);
+      var nLib = cat.videos.filter(function (v) { return !!acharVideo(v.id); }).length;
+      liberados += nLib; total += cat.videos.length;
+      var det = document.createElement('details'); det.className = 'cat'; det.open = !!catsAbertas[cat.nome];
+      det.addEventListener('toggle', function () { catsAbertas[cat.nome] = det.open; });
+      var sum = document.createElement('summary');
+      var nome = document.createElement('span'); nome.className = 'nome-secao'; nome.textContent = cat.nome;
+      var cont = document.createElement('span'); cont.className = 'resumo'; cont.textContent = nLib + ' de ' + cat.videos.length;
+      sum.appendChild(nome); sum.appendChild(cont); det.appendChild(sum);
+      caixa.appendChild(det);
       cat.videos.forEach(function (rv) {
         var lin = document.createElement('label'); lin.className = 'rec';
         var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!acharVideo(rv.id);
         cb.addEventListener('change', function () {
           if (cb.checked) { if (!acharVideo(rv.id)) estado.videos.push(normalizarVideos([rv])[0]); }
           else estado.videos = estado.videos.filter(function (v) { return v.id !== rv.id; });
-          salvarEstado(); renderLista();
+          salvarEstado(); renderLista(); renderRecomendados();
         });
         var img = document.createElement('img'); img.src = miniatura(rv.id); img.alt = ''; img.loading = 'lazy';
         var tx = document.createElement('div');
@@ -1642,16 +1684,17 @@
         var c = document.createElement('div'); c.className = 'c'; c.textContent = rv.canal + ' · ' + formatarTempo(rv.duracao);
         tx.appendChild(t); tx.appendChild(c);
         lin.appendChild(cb); lin.appendChild(img); lin.appendChild(tx);
-        caixa.appendChild(lin);
+        det.appendChild(lin);
       });
     });
+    $('resumo-rec').textContent = liberados + ' de ' + total + ' liberados';
   }
   function renderLista() {
     renderNovos();
     var ul = $('lista-admin');
     ul.replaceChildren();
     $('lista-admin-vazia').hidden = estado.videos.length > 0;
-    $('contagem').textContent = estado.videos.length ? '(' + estado.videos.length + ')' : '';
+    $('contagem').textContent = estado.videos.length === 1 ? '1 vídeo' : estado.videos.length + ' vídeos';
     estado.videos.forEach(function (v, i) {
       var li = document.createElement('li');
       var img = document.createElement('img'); img.src = miniatura(v.id); img.alt = ''; img.loading = 'lazy';
@@ -1816,8 +1859,15 @@
   });
   $('btn-trocar-pin').addEventListener('click', function () { abrirPin('criar1', true); });
   $('btn-ver-novos').addEventListener('click', function () {
-    var tag = document.querySelector('#lista-rec .tag');
-    if (tag) tag.closest('.rec').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('sec-rec').open = true;
+    RECOMENDADOS.forEach(function (c) {
+      if (c.videos.some(function (v) { return v.novo && !acharVideo(v.id); })) catsAbertas[c.nome] = true;
+    });
+    renderRecomendados();
+    var alvo = Array.prototype.filter.call(document.querySelectorAll('#lista-rec .rec'), function (l) {
+      return l.querySelector('.tag') && !l.querySelector('input').checked;
+    })[0];
+    if (alvo) alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
   $('btn-liberar-novos').addEventListener('click', function () { $('btn-add-todos').click(); });
   $('btn-atualizar').addEventListener('click', function () { $('btn-atualizar').textContent = 'Atualizando...'; atualizarAgora(); });
