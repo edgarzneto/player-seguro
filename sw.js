@@ -1,5 +1,5 @@
 // Guarda a tela do app para abrir rápido. Os vídeos sempre vêm da internet.
-const CACHE = 'player-seguro-v2';
+const CACHE = 'player-seguro-v3';
 const ARQUIVOS = ['./', './index.html', './ajuda.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -9,7 +9,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      // Apaga só caches antigos deste app. O domínio é o mesmo do portfólio.
+      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('player-seguro-') && n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
