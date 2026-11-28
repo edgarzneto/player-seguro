@@ -1,5 +1,5 @@
 // Guarda a tela do app para abrir sem internet. Os vídeos sempre vêm da internet.
-const CACHE = 'player-seguro-v10';
+const CACHE = 'player-seguro-v11';
 const ARQUIVOS = ['./', './index.html', './ajuda.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
