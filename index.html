@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vídeos">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<title>Vídeos</title>
+<style>
+  :root {
+    --fundo: #ffffff;
+    --texto: #0f0f0f;
+    --texto-2: #606060;
+    --superficie: #f2f2f2;
+    --linha: #e5e5e5;
+    --vermelho: #ff0033;
+    --perigo: #cc0000;
+    --acao-fundo: #0f0f0f;
+    --acao-texto: #ffffff;
+    --raio: 12px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #0f0f0f;
+      --texto: #f1f1f1;
+      --texto-2: #aaaaaa;
+      --superficie: #272727;
+      --linha: #3f3f3f;
+      --acao-fundo: #f1f1f1;
+      --acao-texto: #0f0f0f;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font: 14px/1.4 Roboto, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .tela { position: fixed; inset: 0; }
+  .oculta { visibility: hidden; pointer-events: none; }
+  svg { display: block; }
+
+  /* ---------- Início (lista de vídeos) ---------- */
+  #tela-lista { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #topo {
+    position: sticky; top: 0; z-index: 5; background: var(--fundo);
+    display: flex; align-items: center; justify-content: space-between;
+    height: calc(48px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + 6px) 0 calc(env(safe-area-inset-left) + 14px);
+  }
+  .marca { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.6px; }
+  .marca img { width: 28px; height: 28px; border-radius: 7px; }
+  #perfil {
+    position: relative; width: 44px; height: 44px; border: 0; padding: 0; background: transparent;
+    display: grid; place-items: center; touch-action: none;
+  }
+  #perfil .bola {
+    width: 28px; height: 28px; border-radius: 50%; background: #8d6e63; color: #fff;
+    display: grid; place-items: center;
+  }
+  #perfil .bola svg { width: 20px; height: 20px; fill: currentColor; }
+  #perfil svg.anel { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); }
+  #perfil svg.anel circle {
+    fill: none; stroke: var(--texto-2); stroke-width: 2.5; stroke-linecap: round;
+    stroke-dasharray: 113.1; stroke-dashoffset: 113.1; transition: stroke-dashoffset .15s linear;
+  }
+  #perfil.segurando svg.anel circle { stroke-dashoffset: 0; transition: stroke-dashoffset 3s linear; }
+
+  .feed {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    column-gap: 16px; padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  }
+  @media (min-width: 720px) {
+    .feed { padding-left: 16px; padding-right: 16px; row-gap: 8px; }
+    .feed .thumb { border-radius: var(--raio); }
+  }
+  .card { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
+  .thumb { position: relative; aspect-ratio: 16 / 9; background: var(--superficie); overflow: hidden; }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .duracao {
+    position: absolute; right: 8px; bottom: 8px; padding: 1px 4px; border-radius: 4px;
+    background: rgba(0, 0, 0, .8); color: #fff; font-size: 12px; font-weight: 500; line-height: 18px;
+  }
+  .visto { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(204, 204, 204, .6); }
+  .visto > div { height: 100%; background: var(--vermelho); }
+  .meta { display: flex; gap: 12px; padding: 12px 12px 22px; }
+  .avatar {
+    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff; font-size: 16px; font-weight: 500;
+  }
+  .titulo {
+    font-size: 16px; line-height: 22px; font-weight: 500;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .sub { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--texto-2); }
+  #vazio { max-width: 460px; margin: 14vh auto 0; padding: 0 24px; text-align: center; color: var(--texto-2); font-size: 16px; }
+  #vazio strong { color: var(--texto); }
+
+  /* ---------- Página do vídeo ---------- */
+  #tela-player { background: var(--fundo); display: flex; flex-direction: column; }
+  #area-video { flex: none; background: #000; padding-top: env(safe-area-inset-top); }
+  #moldura { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 0 auto; background: #000; overflow: hidden; }
+  #moldura iframe, #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #info { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #titulo-video { margin: 12px 12px 0; font-size: 18px; line-height: 26px; font-weight: 700; }
+  .linha-canal { display: flex; align-items: center; gap: 12px; padding: 12px 12px 16px; border-bottom: 1px solid var(--linha); }
+  #nome-canal { font-size: 15px; font-weight: 500; }
+  #proximos { padding-top: 12px; }
+
+  /* Escudo: cobre o vídeo inteiro. Nenhum toque chega ao YouTube.
+     No modo "furo" só o centro fica livre (primeiro toque no iPhone). */
+  #escudo {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    display: grid; grid-template-columns: 30% 40% 30%; grid-template-rows: 28% 44% 28%;
+  }
+  #escudo > div { pointer-events: auto; }
+  #escudo.furo > .centro { pointer-events: none; }
+
+  /* Controles por cima do vídeo, como no app: aparecem ao tocar e somem sozinhos */
+  #controles {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: rgba(0, 0, 0, .45); opacity: 0; transition: opacity .2s;
+  }
+  #controles.visivel { opacity: 1; }
+  #controles button {
+    pointer-events: none; border: 0; padding: 0; background: transparent; color: #fff;
+    display: grid; place-items: center;
+  }
+  #controles.visivel button { pointer-events: auto; }
+  #controles button:disabled { opacity: .35; }
+  #btn-minimizar { position: absolute; top: 4px; left: 4px; width: 48px; height: 48px; }
+  #btn-minimizar svg { width: 30px; height: 30px; fill: currentColor; }
+  .centro-controles {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: min(14vw, 72px);
+  }
+  #btn-anterior, #btn-proximo { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, .3) !important; }
+  #btn-anterior svg, #btn-proximo svg { width: 28px; height: 28px; fill: currentColor; }
+  #btn-play { width: 64px; height: 64px; border-radius: 50%; background: rgba(0, 0, 0, .3) !important; }
+  #btn-play svg { width: 42px; height: 42px; fill: currentColor; }
+  .rodape-controles {
+    position: absolute; left: 12px; right: 4px; bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; color: #fff;
+  }
+  #tempo { font-size: 12px; font-weight: 500; }
+  #tempo .total { opacity: .7; }
+  #btn-tela-cheia { width: 40px; height: 40px; }
+  #btn-tela-cheia svg { width: 26px; height: 26px; fill: currentColor; }
+  #trilho {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 4; pointer-events: none;
+    background: rgba(255, 255, 255, .3);
+  }
+  #progresso { height: 100%; width: 0; background: var(--vermelho); }
+  #bolinha {
+    position: absolute; top: 50%; left: 0; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--vermelho); transform: translate(-50%, -50%) scale(0); transition: transform .2s;
+  }
+  #moldura.mostrando #bolinha { transform: translate(-50%, -50%) scale(1); }
+  #aviso-toque {
+    position: absolute; z-index: 5; left: 50%; top: 8%; transform: translateX(-50%);
+    background: rgba(0, 0, 0, .75); color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 14px; white-space: nowrap; pointer-events: none;
+  }
+  #msg-erro {
+    position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; padding: 24px;
+    background: #000; color: #fff; text-align: center; font-size: 16px;
+  }
+
+  /* Celular deitado: só o vídeo, tela inteira */
+  @media (orientation: landscape) {
+    #tela-player { background: #000; }
+    #info { display: none; }
+    #area-video { flex: 1; display: grid; place-items: center; padding: 0; }
+    #moldura { width: min(100vw, calc(100dvh * 16 / 9)); }
+    .rodape-controles {
+      left: calc(env(safe-area-inset-left) + 16px); right: calc(env(safe-area-inset-right) + 8px); bottom: 12px;
+    }
+  }
+
+  /* ---------- Janelas dos adultos ---------- */
+  .modal { position: fixed; inset: 0; z-index: 10; background: var(--fundo); overflow-y: auto; -webkit-user-select: text; user-select: text; }
+  .folha {
+    max-width: 720px; margin: 0 auto; font-size: 16px;
+    padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 16px);
+  }
+  .cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 20px; margin: 28px 0 10px; }
+  .caixa { background: var(--superficie); border-radius: var(--raio); padding: 16px; }
+  .dica { color: var(--texto-2); font-size: 14px; margin: 6px 0 0; }
+  .linha { display: flex; gap: 8px; }
+  .linha > input { flex: 1; min-width: 0; }
+  input[type=text], input[type=url], textarea, select {
+    font: inherit; color: var(--texto); background: var(--fundo); border: 1px solid var(--linha);
+    border-radius: 10px; padding: 12px; width: 100%;
+  }
+  textarea { min-height: 88px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .btn {
+    border: 0; border-radius: 999px; padding: 10px 18px; background: var(--acao-fundo); color: var(--acao-texto);
+    font-weight: 500; white-space: nowrap;
+  }
+  .btn.claro { background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); }
+  .btn:active { filter: brightness(.92); }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #msg-adicionar { min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
+  #msg-adicionar.erro { color: var(--perigo); }
+  #lista-admin { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  #lista-admin li {
+    display: grid; grid-template-columns: 112px 1fr auto; gap: 10px; align-items: start;
+    background: var(--superficie); border-radius: var(--raio); padding: 8px;
+  }
+  #lista-admin img { width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--linha); }
+  #lista-admin input { padding: 7px 10px; font-size: 14px; }
+  #lista-admin .campos { display: grid; gap: 6px; min-width: 0; }
+  #lista-admin .alerta { color: var(--perigo); font-size: 13px; }
+  .mini { display: flex; gap: 4px; }
+  .mini button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--fundo); font-size: 16px; }
+  .mini button.tirar { color: var(--perigo); }
+  .mini button:disabled { opacity: .35; }
+  @media (max-width: 480px) {
+    #lista-admin li { grid-template-columns: 96px 1fr; }
+    #lista-admin img { width: 96px; }
+    .mini { grid-column: 1 / -1; justify-content: flex-end; }
+  }
+  .opcao { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  .opcao:last-child { border-bottom: 0; }
+  .opcao input[type=checkbox] { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--texto); flex: none; }
+  .opcao label { flex: 1; }
+  .opcao select { margin-top: 6px; }
+  a { color: #3ea6ff; }
+
+  /* PIN */
+  #tela-pin .folha { max-width: 360px; text-align: center; }
+  #pin-titulo { font-size: 20px; margin: 24px 0 6px; }
+  #pin-erro { color: var(--perigo); min-height: 1.4em; margin: 0 0 8px; }
+  #pin-pontos { display: flex; justify-content: center; gap: 14px; margin: 18px 0 24px; }
+  #pin-pontos span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--texto); }
+  #pin-pontos span.cheio { background: var(--texto); }
+  #pin-pontos.tremer { animation: tremer .35s; }
+  @keyframes tremer { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  #teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  #teclado button { height: 64px; border: 0; border-radius: 16px; background: var(--superficie); font-size: 24px; }
+  #teclado button.texto { font-size: 16px; background: transparent; color: var(--texto-2); }
+
+  .sonda { position: fixed; right: 0; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #pin-pontos.tremer { animation: none; }
+    #controles, #bolinha { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Início -->
+<div id="tela-lista" class="tela">
+  <header id="topo">
+    <div class="marca"><img src="icon-192.png" alt=""><span>Vídeos</span></div>
+    <button id="perfil" type="button" aria-label="Conta (adultos: segure 3 segundos)">
+      <svg class="anel" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/></svg>
+      <span class="bola"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span>
+    </button>
+  </header>
+  <main id="feed" class="feed" aria-label="Vídeos"></main>
+  <div id="vazio" hidden>
+    <p><strong>Nenhum vídeo ainda.</strong></p>
+    <p>Adulto: segure a bolinha da conta, no canto de cima, por 3 segundos. Depois crie o PIN e adicione os vídeos.</p>
+  </div>
+</div>
+
+<!-- Página do vídeo -->
+<div id="tela-player" class="tela oculta" inert>
+  <div id="area-video">
+    <div id="moldura">
+      <div id="yt"></div>
+      <div id="escudo" aria-hidden="true">
+        <div></div><div></div><div></div>
+        <div></div><div class="centro"></div><div></div>
+        <div></div><div></div><div></div>
+      </div>
+      <div id="controles">
+        <button id="btn-minimizar" type="button" aria-label="Voltar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
+        <div class="centro-controles">
+          <button id="btn-anterior" type="button" aria-label="Vídeo anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button id="btn-play" type="button" aria-label="Pausar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-play" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button id="btn-proximo" type="button" aria-label="Próximo vídeo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+        <div class="rodape-controles">
+          <span id="tempo">0:00 <span class="total">/ 0:00</span></span>
+          <button id="btn-tela-cheia" type="button" aria-label="Tela cheia" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-tela" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="trilho"><div id="progresso"></div><div id="bolinha"></div></div>
+      <div id="aviso-toque" hidden>Toque no meio do vídeo</div>
+      <div id="msg-erro" hidden></div>
+    </div>
+  </div>
+  <div id="info">
+    <h1 id="titulo-video"></h1>
+    <div class="linha-canal"><span id="avatar-canal" class="avatar"></span><span id="nome-canal"></span></div>
+    <div id="proximos" class="feed"></div>
+  </div>
+</div>
+
+<!-- PIN dos adultos -->
+<div id="tela-pin" class="modal" hidden>
+  <div class="folha">
+    <p id="pin-titulo">Digite o PIN dos adultos</p>
+    <p id="pin-erro"></p>
+    <div id="pin-pontos"><span></span><span></span><span></span><span></span></div>
+    <div id="teclado">
+      <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+      <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+      <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+      <button type="button" class="texto" id="pin-cancelar">Cancelar</button>
+      <button type="button" data-d="0">0</button>
+      <button type="button" class="texto" id="pin-apagar">Apagar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Configurações dos adultos -->
+<div id="tela-admin" class="modal" hidden>
+  <div class="folha">
+    <div class="cabecalho">
+      <h1>Configurações</h1>
+      <button id="admin-fechar" class="btn" type="button">Fechar</button>
+    </div>
+
+    <h2>Adicionar vídeo</h2>
+    <div class="caixa">
+      <div class="linha">
+        <input id="in-link" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link do vídeo do YouTube">
+        <button id="btn-colar" class="btn claro" type="button">Colar</button>
+      </div>
+      <div class="acoes"><button id="btn-adicionar" class="btn" type="button">Adicionar à lista</button></div>
+      <p id="msg-adicionar"></p>
+      <p class="dica">No YouTube, toque em Compartilhar &gt; Copiar link e cole aqui. Só os vídeos desta lista aparecem para a criança.</p>
+    </div>
+
+    <h2>Vídeos da lista <span id="contagem" class="dica"></span></h2>
+    <ul id="lista-admin"></ul>
+    <p id="lista-admin-vazia" class="dica" hidden>A lista está vazia.</p>
+
+    <h2>Como o player funciona</h2>
+    <div class="caixa">
+      <div class="opcao">
+        <input type="checkbox" id="op-continuar">
+        <label for="op-continuar">Continuar de onde parou ao abrir o vídeo de novo
+          <p class="dica">Impede de sair e entrar só para recomeçar o mesmo trecho.</p></label>
+      </div>
+      <div class="opcao">
+        <label for="op-terminar">Quando o vídeo acabar
+          <select id="op-terminar">
+            <option value="lista">Voltar para o início</option>
+            <option value="proximo">Tocar o próximo da lista</option>
+          </select></label>
+      </div>
+      <div class="opcao">
+        <input type="checkbox" id="op-pausa">
+        <label for="op-pausa">Mostrar o botão de pausar</label>
+      </div>
+      <div class="opcao">
+        <input type="checkbox" id="op-telacheia">
+        <label for="op-telacheia">Abrir os vídeos já em tela cheia (só Android)</label>
+      </div>
+      <p class="dica">Sempre ligado: velocidade 1x, a barra vermelha só mostra o tempo (não dá para arrastar), e tocar duas vezes no vídeo não pula.</p>
+    </div>
+
+    <h2>Levar a lista para outro celular</h2>
+    <div class="caixa">
+      <div class="acoes" style="margin-top:0">
+        <button id="btn-exportar" class="btn claro" type="button">Copiar código da lista</button>
+      </div>
+      <textarea id="codigo-saida" readonly hidden></textarea>
+      <p class="dica">Mande o código por mensagem. No outro celular, abra estas configurações e cole abaixo.</p>
+      <textarea id="codigo-entrada" placeholder="Cole aqui o código que veio do outro celular"></textarea>
+      <div class="acoes"><button id="btn-importar" class="btn" type="button">Usar este código</button></div>
+    </div>
+
+    <h2>Outros</h2>
+    <div class="caixa">
+      <div class="acoes" style="margin-top:0">
+        <button id="btn-trocar-pin" class="btn claro" type="button">Trocar o PIN</button>
+        <button id="btn-zerar-pos" class="btn claro" type="button">Esquecer onde cada vídeo parou</button>
+      </div>
+      <p class="dica"><a href="ajuda.html">Como instalar e prender o celular neste app (Android e iPhone)</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CHAVE = 'playerSeguro.v1';
+  var CHAVE_POS = 'playerSeguro.posicoes.v1';
+  var RE_ID = /^[A-Za-z0-9_-]{11}$/;
+  var OPCOES_PADRAO = { continuar: true, aoTerminar: 'lista', permitirPausa: true, telaCheia: false };
+  var CORES_AVATAR = ['#7e57c2', '#5c6bc0', '#0288d1', '#00897b', '#43a047', '#ef6c00', '#d81b60', '#6d4c41'];
+
+  // ---------- Armazenamento (com reserva em memória se o navegador bloquear) ----------
+  var memoria = {};
+  function lerLS(k) { try { var v = localStorage.getItem(k); return v === null ? (memoria[k] || null) : v; } catch (e) { return memoria[k] || null; } }
+  function gravarLS(k, v) { memoria[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function normalizarVideos(lista) {
+    var vistos = {};
+    return (Array.isArray(lista) ? lista : []).filter(function (v) {
+      if (!v || !RE_ID.test(v.id) || vistos[v.id]) return false;
+      vistos[v.id] = true; return true;
+    }).map(function (v) {
+      var d = Math.round(Number(v.duracao) || 0);
+      return {
+        id: v.id,
+        titulo: String(v.titulo || '').slice(0, 150),
+        canal: String(v.canal || '').slice(0, 80),
+        duracao: d > 0 && d < 360000 ? d : 0,
+        bloqueado: v.bloqueado === true
+      };
+    });
+  }
+  function normalizarOpcoes(o) {
+    var r = {}; Object.keys(OPCOES_PADRAO).forEach(function (k) { r[k] = OPCOES_PADRAO[k]; });
+    if (o && typeof o === 'object') {
+      ['continuar', 'permitirPausa', 'telaCheia'].forEach(function (k) { if (typeof o[k] === 'boolean') r[k] = o[k]; });
+      if (o.aoTerminar === 'lista' || o.aoTerminar === 'proximo') r.aoTerminar = o.aoTerminar;
+    }
+    return r;
+  }
+  function carregarEstado() {
+    var s = null; try { s = JSON.parse(lerLS(CHAVE)); } catch (e) {}
+    s = s && typeof s === 'object' ? s : {};
+    return { videos: normalizarVideos(s.videos), opcoes: normalizarOpcoes(s.opcoes), pinHash: typeof s.pinHash === 'string' ? s.pinHash : null };
+  }
+  var estado = carregarEstado();
+  function salvarEstado() { gravarLS(CHAVE, JSON.stringify(estado)); }
+
+  var posicoes = {};
+  try { posicoes = JSON.parse(lerLS(CHAVE_POS)) || {}; } catch (e) { posicoes = {}; }
+  function gravarPosicoes() { gravarLS(CHAVE_POS, JSON.stringify(posicoes)); }
+
+  function $(id) { return document.getElementById(id); }
+  function miniatura(id) { return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; }
+  function acharVideo(id) { for (var i = 0; i < estado.videos.length; i++) if (estado.videos[i].id === id) return estado.videos[i]; return null; }
+
+  function extrairId(texto) {
+    texto = String(texto || '').trim();
+    if (RE_ID.test(texto)) return texto;
+    var m = texto.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/|\/v\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  function formatarTempo(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    var dd = function (n) { return (n < 10 ? '0' : '') + n; };
+    return h ? h + ':' + dd(m) + ':' + dd(ss) : m + ':' + dd(ss);
+  }
+  function corAvatar(texto) {
+    var h = 0; texto = String(texto || '?');
+    for (var i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) >>> 0;
+    return CORES_AVATAR[h % CORES_AVATAR.length];
+  }
+  function preencherAvatar(el, v) {
+    var base = v.canal || v.titulo || '?';
+    el.textContent = base.trim().charAt(0).toUpperCase() || '?';
+    el.style.background = corAvatar(base);
+  }
+
+  // ---------- Telas ----------
+  function mostrarTela(qual) {
+    var lista = $('tela-lista'), play = $('tela-player');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    lista.classList.toggle('oculta', qual !== 'lista');
+    play.classList.toggle('oculta', qual !== 'player');
+    lista.inert = qual !== 'lista';
+    play.inert = qual !== 'player';
+  }
+
+  function montarCard(v, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'card';
+    var thumb = document.createElement('div'); thumb.className = 'thumb';
+    var img = document.createElement('img');
+    img.src = miniatura(v.id); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
+    thumb.appendChild(img);
+    if (v.duracao) {
+      var d = document.createElement('span'); d.className = 'duracao'; d.textContent = formatarTempo(v.duracao);
+      thumb.appendChild(d);
+      var pos = posicoes[v.id];
+      if (pos > 0) {
+        var trilho = document.createElement('div'); trilho.className = 'visto';
+        var barra = document.createElement('div'); barra.style.width = Math.min(100, pos / v.duracao * 100) + '%';
+        trilho.appendChild(barra); thumb.appendChild(trilho);
+      }
+    }
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var av = document.createElement('span'); av.className = 'avatar'; preencherAvatar(av, v);
+    var textos = document.createElement('div');
+    var t = document.createElement('div'); t.className = 'titulo'; t.textContent = v.titulo || 'Vídeo';
+    textos.appendChild(t);
+    if (v.canal) { var s = document.createElement('div'); s.className = 'sub'; s.textContent = v.canal; textos.appendChild(s); }
+    meta.appendChild(av); meta.appendChild(textos);
+    b.appendChild(thumb); b.appendChild(meta);
+    b.setAttribute('aria-label', v.titulo || 'Vídeo');
+    b.addEventListener('click', function () { abrir(i); });
+    return b;
+  }
+
+  function renderGrade() {
+    var g = $('feed');
+    g.replaceChildren();
+    $('vazio').hidden = estado.videos.length > 0;
+    estado.videos.forEach(function (v, i) { if (!v.bloqueado) g.appendChild(montarCard(v, i)); });
+  }
+
+  function renderInfo() {
+    var v = estado.videos[indiceAtual];
+    if (!v) return;
+    $('titulo-video').textContent = v.titulo || 'Vídeo';
+    $('nome-canal').textContent = v.canal || '';
+    preencherAvatar($('avatar-canal'), v);
+    var p = $('proximos');
+    p.replaceChildren();
+    var n = estado.videos.length;
+    for (var k = 1; k < n; k++) {
+      var j = (indiceAtual + k) % n;
+      if (!estado.videos[j].bloqueado) p.appendChild(montarCard(estado.videos[j], j));
+    }
+    $('info').scrollTop = 0;
+    $('btn-anterior').disabled = indiceAtual <= 0;
+    $('btn-proximo').disabled = indiceAtual >= n - 1;
+  }
+
+  // ---------- Player do YouTube ----------
+  var player = null, playerPronto = false, apiPromessa = null;
+  var idAtual = null, indiceAtual = -1, inicioPedido = 0, abertoEm = 0, pedidoPlayEm = 0, tocouEste = false, portaoAberto = false;
+  var guarda = { ativa: false, tempo: 0, relogio: 0, aquecerAte: 0 };
+  var timerVigia = null, ultimoSalvo = 0, wakeLock = null, timerFim = null, timerControles = null;
+
+  function carregarApi() {
+    if (apiPromessa) return apiPromessa;
+    apiPromessa = new Promise(function (resolver, rejeitar) {
+      if (window.YT && window.YT.Player) { resolver(); return; }
+      var anterior = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { if (typeof anterior === 'function') anterior(); resolver(); };
+      var s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+      s.onerror = function () { apiPromessa = null; rejeitar(new Error('sem api')); };
+      document.head.appendChild(s);
+    });
+    return apiPromessa;
+  }
+
+  var podeTelaCheia = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+  function entrarTelaCheia() {
+    if (!podeTelaCheia || document.fullscreenElement) return;
+    try {
+      var p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.then) p.then(function () {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+      }, function () {});
+    } catch (e) {}
+  }
+  function sairTelaCheia() {
+    if (!document.fullscreenElement) return;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  document.addEventListener('fullscreenchange', function () {
+    $('icone-tela').setAttribute('d', document.fullscreenElement
+      ? 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'
+      : 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z');
+  });
+
+  function abrir(i) {
+    var v = estado.videos[i];
+    if (!v) return;
+    clearTimeout(timerFim);
+    idAtual = v.id; indiceAtual = i; tocouEste = false; pedidoPlayEm = 0;
+    guarda.ativa = false;
+    inicioPedido = estado.opcoes.continuar ? Math.floor(posicoes[v.id] || 0) : 0;
+    abertoEm = performance.now();
+    mostrarTela('player');
+    if (!history.state || history.state.tela !== 'player') history.pushState({ tela: 'player' }, '');
+    if (estado.opcoes.telaCheia) entrarTelaCheia();
+    $('btn-play').hidden = !estado.opcoes.permitirPausa;
+    $('btn-tela-cheia').hidden = !podeTelaCheia;
+    esconderErro(); fecharPortao(); iconePlay(false); esconderControles();
+    atualizarBarra(inicioPedido, v.duracao);
+    renderInfo();
+    iniciarVigia();
+
+    carregarApi().then(function () {
+      if (idAtual !== v.id) return;
+      if (!player) {
+        player = new YT.Player('yt', {
+          host: 'https://www.youtube-nocookie.com',
+          videoId: v.id, width: '100%', height: '100%',
+          playerVars: {
+            autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3,
+            playsinline: 1, cc_load_policy: 0, start: inicioPedido, origin: location.origin
+          },
+          events: { onReady: aoFicarPronto, onStateChange: aoMudarEstado, onPlaybackRateChange: aoMudarVelocidade, onError: aoErro }
+        });
+      } else if (playerPronto) {
+        player.loadVideoById({ videoId: v.id, startSeconds: inicioPedido });
+      }
+    }, function () {
+      mostrarErro('Sem conexão. Confira a internet e tente de novo.');
+    });
+  }
+
+  function aoFicarPronto() {
+    playerPronto = true;
+    try { player.getIframe().setAttribute('tabindex', '-1'); } catch (e) {}
+    if (!idAtual) { try { player.stopVideo(); } catch (e) {} return; }
+    var carregado = '';
+    try { carregado = (player.getVideoData() || {}).video_id || ''; } catch (e) {}
+    if (carregado && carregado !== idAtual) player.loadVideoById({ videoId: idAtual, startSeconds: inicioPedido });
+    else { try { player.playVideo(); } catch (e) {} }
+  }
+
+  function aoMudarEstado(e) {
+    if (!idAtual) return;
+    var E = YT.PlayerState;
+    if (e.data === E.PLAYING) {
+      tocouEste = true; pedidoPlayEm = 0;
+      fecharPortao(); iconePlay(false); pedirWakeLock();
+      if (!guarda.ativa) {
+        guarda.ativa = true;
+        guarda.aquecerAte = performance.now() + 1200;
+        guarda.tempo = lerTempo(); guarda.relogio = performance.now();
+      }
+      try { player.setPlaybackRate(1); } catch (err) {}
+      completarDados();
+      agendarEsconder();
+    } else if (e.data === E.PAUSED) {
+      iconePlay(true); salvarPosicao(); soltarWakeLock();
+      if (!portaoAberto) mostrarControles();
+    } else if (e.data === E.ENDED) {
+      soltarWakeLock();
+      delete posicoes[idAtual]; gravarPosicoes();
+      aoTerminarVideo();
+    } else if (e.data === E.CUED || e.data === E.UNSTARTED) {
+      iconePlay(true);
+    }
+  }
+
+  function aoMudarVelocidade(e) {
+    if (e.data !== 1) { try { player.setPlaybackRate(1); } catch (err) {} }
+  }
+
+  function aoErro(e) {
+    var c = e && e.data;
+    if ((c === 101 || c === 150 || c === 100) && idAtual) {
+      var v = acharVideo(idAtual); if (v) { v.bloqueado = true; salvarEstado(); }
+    }
+    mostrarErro('Este vídeo não está disponível.');
+    clearTimeout(timerFim);
+    timerFim = setTimeout(function () { if (idAtual) sairDoPlayer(); }, 4000);
+  }
+
+  function aoTerminarVideo() {
+    clearTimeout(timerFim);
+    var proximo = indiceAtual + 1;
+    if (estado.opcoes.aoTerminar === 'proximo' && proximo < estado.videos.length) {
+      timerFim = setTimeout(function () { if (idAtual) abrir(proximo); }, 1500);
+    } else {
+      timerFim = setTimeout(function () { if (idAtual) sairDoPlayer(); }, 1500);
+    }
+  }
+
+  function lerTempo() { try { var t = player.getCurrentTime(); return typeof t === 'number' ? t : 0; } catch (e) { return 0; } }
+
+  function atualizarBarra(t, d) {
+    var pct = d ? Math.min(100, Math.max(0, t / d * 100)) : 0;
+    $('progresso').style.width = pct + '%';
+    $('bolinha').style.left = pct + '%';
+    $('tempo').firstChild.nodeValue = formatarTempo(t) + ' ';
+    $('tempo').lastChild.textContent = '/ ' + formatarTempo(d);
+  }
+
+  // Vigia: força 1x e desfaz qualquer salto para trás ou para a frente
+  // (por exemplo pelos controles da tela de bloqueio ou do fone).
+  function iniciarVigia() { pararVigia(); timerVigia = setInterval(vigiar, 250); }
+  function pararVigia() { clearInterval(timerVigia); timerVigia = null; }
+  function vigiar() {
+    if (!idAtual) return;
+    var agora = performance.now();
+    if (!player || !playerPronto) { if (agora - abertoEm > 2500) abrirPortao(); return; }
+    var st, t, r, d;
+    try { st = player.getPlayerState(); t = player.getCurrentTime(); r = player.getPlaybackRate(); d = player.getDuration(); } catch (e) { return; }
+    if (typeof r === 'number' && r !== 1) { try { player.setPlaybackRate(1); } catch (e) {} }
+
+    // Primeiro toque no iPhone: se não começou sozinho, libera só o centro do vídeo.
+    if (st !== 1 && st !== 3) {
+      if ((!tocouEste && agora - abertoEm > 1800) || (pedidoPlayEm && agora - pedidoPlayEm > 1500)) abrirPortao();
+    }
+
+    if (!guarda.ativa || typeof t !== 'number') return;
+    if (agora < guarda.aquecerAte) { guarda.tempo = t; guarda.relogio = agora; atualizarBarra(t, d); return; }
+    var decorrido = (agora - guarda.relogio) / 1000;
+    var limiteFrente = guarda.tempo + (st === 1 ? decorrido : 0) + 2.5;
+    if (t < guarda.tempo - 1.5 || t > limiteFrente) {
+      try { player.seekTo(guarda.tempo, true); } catch (e) {}
+      guarda.relogio = agora;
+      return;
+    }
+    guarda.tempo = t; guarda.relogio = agora;
+    atualizarBarra(t, d);
+    if (agora - ultimoSalvo > 3000) salvarPosicao();
+  }
+
+  function salvarPosicao() {
+    if (!idAtual || !player || !playerPronto) return;
+    ultimoSalvo = performance.now();
+    var t = guarda.ativa ? guarda.tempo : lerTempo(), d = 0;
+    try { d = player.getDuration() || 0; } catch (e) {}
+    if (t > 3 && (!d || t < d - 5)) posicoes[idAtual] = Math.floor(t);
+    else if (d && t >= d - 5) delete posicoes[idAtual];
+    gravarPosicoes();
+  }
+
+  function completarDados() {
+    var v = acharVideo(idAtual);
+    if (!v) return;
+    var mudou = false;
+    try {
+      var dados = player.getVideoData() || {};
+      if (!v.titulo && dados.title) { v.titulo = String(dados.title).slice(0, 150); mudou = true; }
+      if (!v.canal && dados.author) { v.canal = String(dados.author).slice(0, 80); mudou = true; }
+      var d = Math.round(player.getDuration() || 0);
+      if (d && v.duracao !== d) { v.duracao = d; mudou = true; }
+    } catch (e) {}
+    if (mudou) { salvarEstado(); renderInfo(); }
+  }
+
+  // ---------- Controles por cima do vídeo ----------
+  function controlesVisiveis() { return $('controles').classList.contains('visivel'); }
+  function mostrarControles() {
+    if (portaoAberto) return;
+    $('controles').classList.add('visivel'); $('moldura').classList.add('mostrando');
+    agendarEsconder();
+  }
+  function esconderControles() {
+    clearTimeout(timerControles);
+    $('controles').classList.remove('visivel'); $('moldura').classList.remove('mostrando');
+  }
+  function agendarEsconder() {
+    clearTimeout(timerControles);
+    var st = -1; try { st = player && playerPronto ? player.getPlayerState() : -1; } catch (e) {}
+    if (st === 1 || st === 3) timerControles = setTimeout(esconderControles, 3000);
+  }
+  $('escudo').addEventListener('click', function () { if (controlesVisiveis()) esconderControles(); else mostrarControles(); });
+
+  function abrirPortao() {
+    if (portaoAberto) return;
+    portaoAberto = true;
+    esconderControles();
+    $('escudo').classList.add('furo');
+    $('aviso-toque').hidden = false;
+  }
+  function fecharPortao() { portaoAberto = false; $('escudo').classList.remove('furo'); $('aviso-toque').hidden = true; }
+  function mostrarErro(m) { var el = $('msg-erro'); el.textContent = m; el.hidden = false; }
+  function esconderErro() { $('msg-erro').hidden = true; }
+
+  function iconePlay(mostrarPlay) {
+    $('icone-play').setAttribute('d', mostrarPlay ? 'M8 5v14l11-7z' : 'M6 19h4V5H6v14zm8-14v14h4V5h-4z');
+    $('btn-play').setAttribute('aria-label', mostrarPlay ? 'Assistir' : 'Pausar');
+  }
+
+  function pedirWakeLock() {
+    if (wakeLock || !navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; w.addEventListener('release', function () { wakeLock = null; }); }, function () {});
+  }
+  function soltarWakeLock() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } }
+
+  function fecharPlayer() {
+    salvarPosicao();
+    clearTimeout(timerFim);
+    idAtual = null; indiceAtual = -1; guarda.ativa = false; pedidoPlayEm = 0;
+    pararVigia(); fecharPortao(); esconderErro(); esconderControles(); soltarWakeLock(); sairTelaCheia();
+    if (player && playerPronto) { try { player.stopVideo(); } catch (e) {} }
+    mostrarTela('lista');
+    renderGrade();
+  }
+  function sairDoPlayer() {
+    if (history.state && history.state.tela === 'player') history.back();
+    else fecharPlayer();
+  }
+
+  $('btn-minimizar').addEventListener('click', sairDoPlayer);
+  $('btn-play').addEventListener('click', function () {
+    if (!player || !playerPronto || !idAtual) return;
+    var st = player.getPlayerState();
+    if (st === 1 || st === 3) player.pauseVideo();
+    else { player.playVideo(); pedidoPlayEm = performance.now(); agendarEsconder(); }
+  });
+  $('btn-anterior').addEventListener('click', function () { if (indiceAtual > 0) { salvarPosicao(); abrir(indiceAtual - 1); } });
+  $('btn-proximo').addEventListener('click', function () { if (indiceAtual < estado.videos.length - 1) { salvarPosicao(); abrir(indiceAtual + 1); } });
+  $('btn-tela-cheia').addEventListener('click', function () {
+    if (document.fullscreenElement) sairTelaCheia(); else entrarTelaCheia();
+    agendarEsconder();
+  });
+  window.addEventListener('popstate', function () { if (idAtual) fecharPlayer(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) return;
+    if (idAtual && player && playerPronto) { salvarPosicao(); try { player.pauseVideo(); } catch (e) {} }
+    if (!$('tela-admin').hidden || !$('tela-pin').hidden) fecharModais();
+  });
+  document.addEventListener('contextmenu', function (e) { if (!e.target.closest('.modal')) e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (!idAtual) return;
+    if (e.target && e.target.closest && e.target.closest('.modal')) return;
+    e.preventDefault();
+  }, true);
+
+  // ---------- Entrada dos adultos: segurar a bolinha da conta 3 s ----------
+  var timerSegurar = null, perfil = $('perfil');
+  function iniciarSegurar(e) {
+    e.preventDefault();
+    perfil.classList.add('segurando');
+    clearTimeout(timerSegurar);
+    timerSegurar = setTimeout(function () { perfil.classList.remove('segurando'); abrirPin(); }, 3000);
+  }
+  function cancelarSegurar() { clearTimeout(timerSegurar); perfil.classList.remove('segurando'); }
+  perfil.addEventListener('pointerdown', iniciarSegurar);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { perfil.addEventListener(ev, cancelarSegurar); });
+
+  // ---------- PIN ----------
+  var pinModo = 'entrar', pinDigitado = '', pinPrimeiro = '', pinErros = 0, pinTravadoAte = 0, pinVoltarAdmin = false;
+  var TEXTOS_PIN = {
+    entrar: 'Digite o PIN dos adultos',
+    criar1: 'Crie um PIN de 4 números (só para adultos)',
+    criar2: 'Digite o mesmo PIN de novo'
+  };
+  function hashPin(p) {
+    var dados = new TextEncoder().encode('player-seguro:' + p);
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.digest('SHA-256', dados).then(function (h) {
+        return Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    return Promise.resolve('s:' + p);
+  }
+  function abrirPin(modo, voltarAdmin) {
+    pinModo = modo || (estado.pinHash ? 'entrar' : 'criar1');
+    pinVoltarAdmin = !!voltarAdmin;
+    pinDigitado = ''; $('pin-erro').textContent = '';
+    atualizarPin();
+    $('tela-admin').hidden = true;
+    $('tela-pin').hidden = false;
+  }
+  function atualizarPin() {
+    $('pin-titulo').textContent = TEXTOS_PIN[pinModo];
+    Array.prototype.forEach.call($('pin-pontos').children, function (s, i) { s.classList.toggle('cheio', i < pinDigitado.length); });
+  }
+  function errarPin(msg) {
+    $('pin-erro').textContent = msg;
+    var p = $('pin-pontos'); p.classList.remove('tremer'); void p.offsetWidth; p.classList.add('tremer');
+    pinDigitado = ''; atualizarPin();
+  }
+  function pinCompleto() {
+    var pin = pinDigitado;
+    if (pinModo === 'criar1') { pinPrimeiro = pin; pinModo = 'criar2'; pinDigitado = ''; $('pin-erro').textContent = ''; atualizarPin(); return; }
+    hashPin(pin).then(function (h) {
+      if (pinModo === 'criar2') {
+        if (pin !== pinPrimeiro) { pinModo = 'criar1'; errarPin('Os dois PINs ficaram diferentes. Comece de novo.'); return; }
+        estado.pinHash = h; salvarEstado(); abrirAdmin(); return;
+      }
+      if (Date.now() < pinTravadoAte) { errarPin('Espere um pouco e tente de novo.'); return; }
+      if (h === estado.pinHash) { pinErros = 0; abrirAdmin(); return; }
+      pinErros++;
+      if (pinErros >= 5) { pinErros = 0; pinTravadoAte = Date.now() + 60000; errarPin('PIN errado 5 vezes. Espere 1 minuto.'); }
+      else errarPin('PIN errado.');
+    });
+  }
+  $('teclado').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'pin-cancelar') { if (pinVoltarAdmin) abrirAdmin(); else fecharModais(); return; }
+    if (b.id === 'pin-apagar') { pinDigitado = pinDigitado.slice(0, -1); atualizarPin(); return; }
+    if (b.dataset.d !== undefined && pinDigitado.length < 4) {
+      pinDigitado += b.dataset.d; atualizarPin();
+      if (pinDigitado.length === 4) setTimeout(pinCompleto, 120);
+    }
+  });
+
+  // ---------- Configurações ----------
+  function fecharModais() { $('tela-pin').hidden = true; $('tela-admin').hidden = true; renderGrade(); }
+  function abrirAdmin() {
+    $('tela-pin').hidden = true;
+    renderAdmin();
+    $('codigo-saida').hidden = true;
+    $('msg-adicionar').textContent = '';
+    $('tela-admin').hidden = false;
+    $('tela-admin').scrollTop = 0;
+  }
+  function campoTexto(valor, dica, max, aoMudar) {
+    var c = document.createElement('input');
+    c.type = 'text'; c.value = valor; c.placeholder = dica; c.maxLength = max;
+    c.addEventListener('change', function () { aoMudar(c.value.trim()); salvarEstado(); });
+    return c;
+  }
+  function renderAdmin() {
+    var ul = $('lista-admin');
+    ul.replaceChildren();
+    $('lista-admin-vazia').hidden = estado.videos.length > 0;
+    $('contagem').textContent = estado.videos.length ? '(' + estado.videos.length + ')' : '';
+    estado.videos.forEach(function (v, i) {
+      var li = document.createElement('li');
+      var img = document.createElement('img'); img.src = miniatura(v.id); img.alt = ''; img.loading = 'lazy';
+      var campos = document.createElement('div'); campos.className = 'campos';
+      campos.appendChild(campoTexto(v.titulo, 'Nome do vídeo', 150, function (x) { v.titulo = x; }));
+      campos.appendChild(campoTexto(v.canal, 'Nome do canal', 80, function (x) { v.canal = x; }));
+      if (v.bloqueado) {
+        var al = document.createElement('div'); al.className = 'alerta';
+        al.textContent = 'Este vídeo não toca fora do YouTube e não aparece para a criança. Pode tirar da lista.';
+        campos.appendChild(al);
+      }
+      var mini = document.createElement('div'); mini.className = 'mini';
+      mini.appendChild(botaoMini('▲', 'Subir', i === 0, function () { mover(i, -1); }));
+      mini.appendChild(botaoMini('▼', 'Descer', i === estado.videos.length - 1, function () { mover(i, 1); }));
+      var tirar = botaoMini('✕', 'Tirar da lista', false, function () {
+        if (confirm('Tirar este vídeo da lista?')) { estado.videos.splice(i, 1); delete posicoes[v.id]; gravarPosicoes(); salvarEstado(); renderAdmin(); }
+      });
+      tirar.classList.add('tirar');
+      mini.appendChild(tirar);
+      li.appendChild(img); li.appendChild(campos); li.appendChild(mini);
+      ul.appendChild(li);
+    });
+    $('op-continuar').checked = estado.opcoes.continuar;
+    $('op-terminar').value = estado.opcoes.aoTerminar;
+    $('op-pausa').checked = estado.opcoes.permitirPausa;
+    $('op-telacheia').checked = estado.opcoes.telaCheia;
+  }
+  function botaoMini(txt, rotulo, desabilitado, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
+    b.setAttribute('aria-label', rotulo); b.title = rotulo; b.disabled = desabilitado;
+    b.addEventListener('click', fn); return b;
+  }
+  function mover(i, d) {
+    var j = i + d; if (j < 0 || j >= estado.videos.length) return;
+    var a = estado.videos[i]; estado.videos[i] = estado.videos[j]; estado.videos[j] = a;
+    salvarEstado(); renderAdmin();
+  }
+  function msgAdicionar(txt, tipo) { var p = $('msg-adicionar'); p.textContent = txt; p.className = tipo || ''; }
+  function atualizarVideo(id, campos) {
+    var v = acharVideo(id); if (!v) return;
+    var mudou = false;
+    Object.keys(campos).forEach(function (k) { if (campos[k] && !v[k]) { v[k] = campos[k]; mudou = true; } });
+    if (campos.bloqueado === true && !v.bloqueado) { v.bloqueado = true; mudou = true; }
+    if (!mudou) return;
+    salvarEstado();
+    if (!$('tela-admin').hidden) renderAdmin();
+  }
+  function buscarInfo(id) {
+    var url = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id);
+    return fetch(url).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+      return { titulo: String(j.title || '').slice(0, 150), canal: String(j.author_name || '').slice(0, 80) };
+    }, function () { return {}; });
+  }
+
+  // Sonda: abre o vídeo escondido e sem som por um instante para saber a duração
+  // e se o dono deixa tocar fora do YouTube.
+  var filaSonda = [], sondando = false;
+  function sondar(id) { filaSonda.push(id); proximaSonda(); }
+  function proximaSonda() {
+    if (sondando || !filaSonda.length) return;
+    sondando = true;
+    var id = filaSonda.shift();
+    carregarApi().then(function () {
+      var caixa = document.createElement('div'); caixa.className = 'sonda';
+      var alvo = document.createElement('div'); caixa.appendChild(alvo); document.body.appendChild(caixa);
+      var acabou = false, p = null;
+      var fim = function () {
+        if (acabou) return; acabou = true; clearTimeout(limite);
+        try { if (p) p.destroy(); } catch (e) {}
+        caixa.remove(); sondando = false; proximaSonda();
+      };
+      var limite = setTimeout(fim, 20000);
+      var lerDuracao = function () { var d = 0; try { d = Math.round(p.getDuration() || 0); } catch (e) {} return d; };
+      p = new YT.Player(alvo, {
+        host: 'https://www.youtube-nocookie.com', videoId: id, width: 320, height: 180,
+        playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, origin: location.origin },
+        events: {
+          onReady: function () {
+            var d = lerDuracao();
+            if (d) { atualizarVideo(id, { duracao: d }); }
+            try { p.mute(); p.playVideo(); } catch (e) {}
+          },
+          onStateChange: function (e) {
+            if (e.data === 1) {
+              var d = lerDuracao(); if (d) atualizarVideo(id, { duracao: d });
+              fim();
+            }
+          },
+          onError: function (e) {
+            if (e.data === 101 || e.data === 150 || e.data === 100) {
+              atualizarVideo(id, { bloqueado: true });
+              msgAdicionar('Atenção: um vídeo da lista não toca fora do YouTube. Ele ficou marcado em vermelho.', 'erro');
+            }
+            fim();
+          }
+        }
+      });
+    }, function () { sondando = false; });
+  }
+
+  function adicionar() {
+    var id = extrairId($('in-link').value);
+    if (!id) { msgAdicionar('Não reconheci o link. Copie o link do vídeo no YouTube e cole de novo.', 'erro'); return; }
+    if (acharVideo(id)) { msgAdicionar('Esse vídeo já está na lista.', 'erro'); return; }
+    estado.videos.push({ id: id, titulo: '', canal: '', duracao: 0, bloqueado: false });
+    salvarEstado(); renderAdmin();
+    $('in-link').value = '';
+    msgAdicionar('Vídeo adicionado.');
+    buscarInfo(id).then(function (info) { atualizarVideo(id, info); });
+    sondar(id);
+  }
+  $('btn-adicionar').addEventListener('click', adicionar);
+  $('in-link').addEventListener('keydown', function (e) { if (e.key === 'Enter') adicionar(); });
+  $('btn-colar').addEventListener('click', function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { $('in-link').focus(); return; }
+    navigator.clipboard.readText().then(function (t) { $('in-link').value = t.trim(); adicionar(); }, function () { $('in-link').focus(); });
+  });
+  $('admin-fechar').addEventListener('click', fecharModais);
+  $('op-continuar').addEventListener('change', function (e) { estado.opcoes.continuar = e.target.checked; salvarEstado(); });
+  $('op-terminar').addEventListener('change', function (e) { estado.opcoes.aoTerminar = e.target.value; salvarEstado(); });
+  $('op-pausa').addEventListener('change', function (e) { estado.opcoes.permitirPausa = e.target.checked; salvarEstado(); });
+  $('op-telacheia').addEventListener('change', function (e) { estado.opcoes.telaCheia = e.target.checked; salvarEstado(); });
+  $('btn-trocar-pin').addEventListener('click', function () { abrirPin('criar1', true); });
+  $('btn-zerar-pos').addEventListener('click', function () {
+    if (confirm('Todos os vídeos vão começar do início na próxima vez. Continuar?')) { posicoes = {}; gravarPosicoes(); }
+  });
+
+  // Código para levar a lista a outro celular (o PIN não vai junto)
+  function paraBase64(txt) {
+    var bytes = new TextEncoder().encode(txt), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function deBase64(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  $('btn-exportar').addEventListener('click', function () {
+    var codigo = 'PS1:' + paraBase64(JSON.stringify({ videos: estado.videos, opcoes: estado.opcoes }));
+    var saida = $('codigo-saida');
+    saida.value = codigo; saida.hidden = false;
+    var copiado = function () { $('btn-exportar').textContent = 'Código copiado'; setTimeout(function () { $('btn-exportar').textContent = 'Copiar código da lista'; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(codigo).then(copiado, function () { saida.select(); });
+    else { saida.select(); try { document.execCommand('copy'); copiado(); } catch (e) {} }
+  });
+  $('btn-importar').addEventListener('click', function () {
+    var txt = $('codigo-entrada').value.replace(/\s+/g, '');
+    var dados = null;
+    try { if (txt.indexOf('PS1:') === 0) dados = JSON.parse(deBase64(txt.slice(4))); } catch (e) { dados = null; }
+    if (!dados || !Array.isArray(dados.videos)) { alert('Código inválido. Copie o código inteiro de novo.'); return; }
+    var videos = normalizarVideos(dados.videos);
+    if (!confirm('A lista deste celular vai ser trocada por ' + videos.length + ' vídeo(s). Continuar?')) return;
+    estado.videos = videos; estado.opcoes = normalizarOpcoes(dados.opcoes);
+    salvarEstado(); $('codigo-entrada').value = ''; renderAdmin();
+    videos.forEach(function (v) { if (!v.duracao) sondar(v.id); });
+    alert('Lista atualizada.');
+  });
+
+  // ---------- Início ----------
+  renderGrade();
+  mostrarTela('lista');
+  if (history.state && history.state.tela === 'player') history.replaceState(null, '');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  // Ganchos só para teste automatizado
+  window.__playerSeguro = { get player() { return player; }, get guarda() { return guarda; }, get idAtual() { return idAtual; } };
+})();
+</script>
+</body>
+</html>
