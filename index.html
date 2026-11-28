@@ -241,6 +241,19 @@
     }
   }
 
+  /* Tela cheia do app (iPhone): só o vídeo. Em pé, o vídeo gira para ocupar a tela, como no YouTube. */
+  #tela-player.cheia { background: #000; }
+  #tela-player.cheia #info { display: none; }
+  #tela-player.cheia #area-video { position: fixed; inset: 0; display: grid; place-items: center; padding: 0; }
+  #tela-player.cheia #moldura { width: min(100vw, calc(100dvh * 16 / 9)); }
+  @media (orientation: portrait) {
+    #tela-player.cheia #area-video {
+      inset: auto; top: 50%; left: 50%; width: 100dvh; height: 100vw;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+    #tela-player.cheia #moldura { width: min(100dvh, calc(100vw * 16 / 9)); }
+  }
+
   /* Aviso de tempo e tela de descanso */
   #aviso-tempo {
     position: fixed; z-index: 9; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%);
@@ -619,7 +632,7 @@
       </div>
       <div class="opcao">
         <input type="checkbox" id="op-telacheia">
-        <label for="op-telacheia">Abrir os vídeos já em tela cheia (só Android)</label>
+        <label for="op-telacheia">Abrir os vídeos já em tela cheia</label>
       </div>
     </div>
 
@@ -655,7 +668,7 @@
   var CHAVE_POS = 'playerSeguro.posicoes.v1';
   var CHAVE_USO = 'playerSeguro.uso.v1';
   var CHAVE_VOLTAS = 'playerSeguro.voltas.v1';
-  var APP_VERSAO = '2026.11.28-7'; // mudar junto com versao.json a cada publicação
+  var APP_VERSAO = '2026.11.28-8'; // mudar junto com versao.json a cada publicação
   var RE_ID = /^[A-Za-z0-9_-]{11}$/;
   var CORES_AVATAR = ['#7e57c2', '#5c6bc0', '#0288d1', '#00897b', '#43a047', '#ef6c00', '#d81b60', '#6d4c41'];
 
@@ -1004,11 +1017,26 @@
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
-  document.addEventListener('fullscreenchange', function () {
-    $('icone-tela').setAttribute('d', document.fullscreenElement
-      ? 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'
-      : 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z');
-  });
+  // iPhone não tem tela cheia para páginas: o app esconde o resto e, com o celular em pé, gira o vídeo.
+  function alternarCheiaSimulada(ligar) {
+    var on = typeof ligar === 'boolean' ? ligar : !$('tela-player').classList.contains('cheia');
+    $('tela-player').classList.toggle('cheia', on);
+    atualizarIconeTela();
+  }
+  function emTelaCheia() { return !!document.fullscreenElement || $('tela-player').classList.contains('cheia'); }
+  function atualizarIconeTela() {
+    $('icone-tela').setAttribute('d', emTelaCheia() ? 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z' : 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z');
+    $('btn-tela-cheia').setAttribute('aria-label', emTelaCheia() ? 'Sair da tela cheia' : 'Tela cheia');
+  }
+  function videoGirado() {
+    return $('tela-player').classList.contains('cheia') && !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
+  }
+  // Posição do toque ao longo da largura do vídeo (0 = esquerda, 1 = direita), mesmo com o vídeo girado.
+  function fracaoNoVideo(e, el) {
+    var r = el.getBoundingClientRect();
+    return videoGirado() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+  }
+  document.addEventListener('fullscreenchange', atualizarIconeTela);
 
   function tempoAcabou() { return estado.opcoes.limiteDiario > 0 && tempoRestante() <= 0; }
 
@@ -1023,9 +1051,9 @@
     abertoEm = performance.now(); ultimoTickUso = abertoEm;
     mostrarTela('player');
     if (!history.state || history.state.tela !== 'player') history.pushState({ tela: 'player' }, '');
-    if (estado.opcoes.telaCheia) entrarTelaCheia();
+    if (estado.opcoes.telaCheia) { if (podeTelaCheia) entrarTelaCheia(); else alternarCheiaSimulada(true); }
     $('btn-play').hidden = !estado.opcoes.permitirPausa;
-    $('btn-tela-cheia').hidden = !podeTelaCheia;
+    $('btn-tela-cheia').hidden = false;
     $('btn-config').hidden = estado.opcoes.velocidadeMax <= 1;
     $('trilho').classList.toggle('arrastavel', podeArrastar());
     $('menu-vel').hidden = true;
@@ -1262,8 +1290,7 @@
   var ultimoToque = { lado: '', t: 0 }, timerToque = null;
   $('escudo').addEventListener('click', function (e) {
     if (ignorarClique) { ignorarClique = false; return; }
-    var r = $('moldura').getBoundingClientRect();
-    var x = (e.clientX - r.left) / r.width;
+    var x = fracaoNoVideo(e, $('moldura'));
     var lado = x < 0.38 ? 'esq' : x > 0.62 ? 'dir' : 'meio';
     var agora = performance.now();
     if (lado !== 'meio' && serie.lado === lado && agora - serie.t < 800) { clearTimeout(timerToque); pular(lado); return; }
@@ -1277,8 +1304,7 @@
 
   // Arrastar a barra vermelha (só no modo livre)
   function pctDoToque(e) {
-    var r = $('trilho').getBoundingClientRect();
-    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    return Math.max(0, Math.min(1, fracaoNoVideo(e, $('trilho'))));
   }
   $('trilho').addEventListener('pointerdown', function (e) {
     if (!idAtual || !podeArrastar() || !player || !playerPronto) return;
@@ -1394,7 +1420,7 @@
     salvarPosicao(); gravarUso(); pararAceleracao();
     clearTimeout(timerFim);
     idAtual = null; indiceAtual = -1; guarda.ativa = false; pedidoPlayEm = 0; arrastando = false;
-    pararVigia(); fecharPortao(); esconderErro(); esconderControles(); soltarWakeLock(); sairTelaCheia();
+    pararVigia(); fecharPortao(); esconderErro(); esconderControles(); soltarWakeLock(); sairTelaCheia(); alternarCheiaSimulada(false);
     $('menu-vel').hidden = true;
     if (player && playerPronto) { try { player.stopVideo(); } catch (e) {} }
     mostrarTela('lista');
@@ -1443,7 +1469,8 @@
   $('btn-anterior').addEventListener('click', function () { if (indiceAtual > 0) { salvarPosicao(); abrir(indiceAtual - 1); } });
   $('btn-proximo').addEventListener('click', function () { if (indiceAtual < estado.videos.length - 1) { salvarPosicao(); abrir(indiceAtual + 1); } });
   $('btn-tela-cheia').addEventListener('click', function () {
-    if (document.fullscreenElement) sairTelaCheia(); else entrarTelaCheia();
+    if (podeTelaCheia) { if (document.fullscreenElement) sairTelaCheia(); else entrarTelaCheia(); }
+    else alternarCheiaSimulada();
     agendarEsconder();
   });
   window.addEventListener('popstate', function () {
