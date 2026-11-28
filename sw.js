@@ -1,5 +1,5 @@
 // Guarda a tela do app para abrir rápido. Os vídeos sempre vêm da internet.
-const CACHE = 'player-seguro-v3';
+const CACHE = 'player-seguro-v4';
 const ARQUIVOS = ['./', './index.html', './ajuda.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

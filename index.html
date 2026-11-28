@@ -147,7 +147,7 @@
     position: absolute; inset: 0; z-index: 2; pointer-events: none;
     display: grid; grid-template-columns: 30% 40% 30%; grid-template-rows: 28% 44% 28%;
   }
-  #escudo > div { pointer-events: auto; }
+  #escudo > div { pointer-events: auto; touch-action: none; }
   #escudo.furo > .centro { pointer-events: none; }
 
   /* Controles por cima do vídeo, como no app: aparecem ao tocar e somem sozinhos */
@@ -208,6 +208,8 @@
   }
   #aviso-toque { top: 8%; }
   #aviso-video { bottom: 22%; }
+  #aviso-acelerar { top: 8%; display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  #aviso-acelerar svg { width: 18px; height: 18px; fill: currentColor; }
   #msg-erro {
     position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; padding: 24px;
     background: #000; color: #fff; text-align: center; font-size: 16px;
@@ -398,6 +400,7 @@
       <div id="bolha-dir" class="bolha">10 s »</div>
       <div id="aviso-toque" class="pilula" hidden>Toque no meio do vídeo</div>
       <div id="aviso-video" class="pilula" hidden></div>
+      <div id="aviso-acelerar" class="pilula" hidden><span id="aviso-acelerar-txt">2x</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg></div>
       <div id="msg-erro" hidden></div>
     </div>
   </div>
@@ -512,6 +515,7 @@
         <input type="checkbox" id="op-avancar">
         <label for="op-avancar">Pode avançar (tocar 2 vezes do lado direito do vídeo)</label>
       </div>
+      <p class="dica">Segurar o dedo no vídeo acelera até a velocidade máxima, como no YouTube. Com "Só normal (1x)", segurar não faz nada.</p>
       <p class="dica">A velocidade máxima desce de 0,1 em 0,1. Dá para ir de 2x até 1x aos poucos, por exemplo 1,9x, depois 1,8x, e assim por diante.</p>
       <p class="dica">Comece no nível 0, que funciona como o YouTube. Suba um nível por vez, com 1 ou 2 semanas entre as mudanças, e observe como a criança reage. Se ela ficar muito ansiosa, volte um nível. Combine os passos com quem acompanha a criança.</p>
     </div>
@@ -1010,7 +1014,8 @@
         guarda.aquecerAte = performance.now() + 1200;
         guarda.tempo = lerTempo(); guarda.relogio = performance.now();
       }
-      try { if (player.getPlaybackRate() !== velocidadeDesejada()) player.setPlaybackRate(velocidadeDesejada()); } catch (err) {}
+      var alvoVel = acelerando ? estado.opcoes.velocidadeMax : velocidadeDesejada();
+      try { if (player.getPlaybackRate() !== alvoVel) player.setPlaybackRate(alvoVel); } catch (err) {}
       completarDados();
       agendarEsconder();
     } else if (e.data === E.PAUSED) {
@@ -1155,8 +1160,45 @@
     clearTimeout(bolha._t); bolha._t = setTimeout(function () { bolha.classList.remove('ativa'); }, 650);
   }
 
+  // Segurar o dedo no vídeo acelera até a velocidade máxima permitida, como no YouTube.
+  // Soltou, volta à velocidade de antes. Com máximo 1x, não faz nada.
+  var acelerando = false, timerAcelerar = null, toqueInicio = null, ignorarClique = false;
+  function iniciarAceleracao() {
+    timerAcelerar = null;
+    if (!idAtual || !player || !playerPronto || portaoAberto) return;
+    var max = estado.opcoes.velocidadeMax, st = -1;
+    try { st = player.getPlayerState(); } catch (e) {}
+    if (max <= 1 || st !== 1) return;
+    acelerando = true; ignorarClique = true;
+    esconderControles();
+    try { player.setPlaybackRate(max); } catch (e) {}
+    $('aviso-acelerar-txt').textContent = String(max).replace('.', ',') + 'x';
+    $('aviso-acelerar').hidden = false;
+  }
+  function pararAceleracao() {
+    clearTimeout(timerAcelerar); timerAcelerar = null;
+    if (!acelerando) return;
+    acelerando = false;
+    $('aviso-acelerar').hidden = true;
+    try { if (player && playerPronto) player.setPlaybackRate(velocidadeDesejada()); } catch (e) {}
+  }
+  $('escudo').addEventListener('pointerdown', function (e) {
+    toqueInicio = { x: e.clientX, y: e.clientY };
+    ignorarClique = false;
+    try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+    clearTimeout(timerAcelerar);
+    timerAcelerar = setTimeout(iniciarAceleracao, 500);
+  });
+  $('escudo').addEventListener('pointermove', function (e) {
+    if (!timerAcelerar || !toqueInicio) return;
+    if (Math.abs(e.clientX - toqueInicio.x) > 15 || Math.abs(e.clientY - toqueInicio.y) > 15) { clearTimeout(timerAcelerar); timerAcelerar = null; }
+  });
+  $('escudo').addEventListener('pointerup', pararAceleracao);
+  $('escudo').addEventListener('pointercancel', pararAceleracao);
+
   var ultimoToque = { lado: '', t: 0 }, timerToque = null;
   $('escudo').addEventListener('click', function (e) {
+    if (ignorarClique) { ignorarClique = false; return; }
     var r = $('moldura').getBoundingClientRect();
     var x = (e.clientX - r.left) / r.width;
     var lado = x < 0.38 ? 'esq' : x > 0.62 ? 'dir' : 'meio';
@@ -1286,7 +1328,7 @@
   function soltarWakeLock() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } }
 
   function fecharPlayer() {
-    salvarPosicao(); gravarUso();
+    salvarPosicao(); gravarUso(); pararAceleracao();
     clearTimeout(timerFim);
     idAtual = null; indiceAtual = -1; guarda.ativa = false; pedidoPlayEm = 0; arrastando = false;
     pararVigia(); fecharPortao(); esconderErro(); esconderControles(); soltarWakeLock(); sairTelaCheia();
